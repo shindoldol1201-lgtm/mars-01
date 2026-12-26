@@ -241,9 +241,9 @@ const Mach = {
   }
 };
 
-// ══ 돌발 사건: 모래 폭풍, 유성, 수송차 습격, 동물 대이동 ══
+// ══ 날씨: 가끔 부는 모래 폭풍 ══
 const Ev = {
-  t: 34, k: null, storm: 0, bag: [], junk: [], mark: null, bt: 0, init(sc) { this.met = M('meteor'); this.truck = M('truck'); this.met.visible = this.truck.visible = false; sc.add(this.met, this.truck); this.tr = null; this.mt = null; },
+  t: 260, k: null, storm: 0, junk: [], mark: null, bt: 0, init(sc) { this.met = M('meteor'); this.truck = M('truck'); this.met.visible = this.truck.visible = false; sc.add(this.met, this.truck); this.tr = null; this.mt = null; },
   boost(s, t) { G.buff = Math.max(G.buff || 0, s); P.hp = 100; G.energy = 1; toast(`${t}: ${s}초 동안 무기가 강해지고 기력이 줄지 않습니다`, 4); },
   start(k) {
     const p = P.pos; if (k === 'storm') { this.k = k; this.bt = 46; banner('모래 폭풍', '시야가 줄어듭니다'); G.say('RATTY-11', '모래 폭풍이 와요! 앞이 안 보이니까 길을 따라 천천히 가요. 동물들도 다 엎드렸어요.'); Snd.noise(3, 300, .4, 0, 'bandpass', 700); this.wa = rand(TAU); return true; }
@@ -256,7 +256,7 @@ const Ev = {
   update(dt, p) {
     G.buff = Math.max(0, (G.buff || 0) - dt); if (G.buff > 0) { G.energy = 1; if (Math.random() < dt * 6) FX.add('b', p.x + rand(-1, 1), p.y + rand(0, 2), p.z + rand(-1, 1), 0, 1.4, 0, .05, .6, '#a8e6d4', { grow: .3 }); }
     for (let i = this.junk.length - 1; i >= 0; i--) { const j = this.junk[i], q = j.m.position; j.t += dt; if (!j.dn) { j.v.y -= G9 * 1.6 * dt; q.addScaledVector(j.v, dt); j.m.rotation.x += dt * 6; const g = gY(q.x, q.z) + .2; if (q.y < g) { q.y = g; if (j.v.y < -5) j.v.multiplyScalar(.4).y *= -1; else { j.dn = 1; j.m.rotation.set(Math.PI / 2, 0, j.m.rotation.z); } FX.dust(q.x, g, q.z, G.dustC(), 6, 3, .4); } } if (j.t > 14) { G.scene.remove(j.m); this.junk.splice(i, 1); } }
-    const mv = P.v ? P.v.sp > 6 : Math.hypot(P.vel.x, P.vel.z) > 3; if (!Net.on && !this.k && G.step > 0 && G.step !== 6 && !G.boss && !G.hush && !G.talk && !Story.h && !Story.mule && Math.hypot(p.x - CR.x, p.z - CR.z) > 260 && !P.dead && !G.tr && !Colos.on && Math.hypot(p.x - S0.x, p.z - S0.z) > 230) { this.t -= dt * (mv ? 1 : .3) * (G.fight > 0 ? .7 : 1); if (this.t < 0) { if (!this.bag.length) { this.nb = (this.nb || 0) + 1; this.bag = [...(this.nb % 2 ? [] : ['mig']), 'meteor', 'raid', 'storm'].sort(() => Math.random() - .5); if (this.bag[0] === this.lk) this.bag.reverse(); if (this.first !== 0) { this.first = 0; this.bag = ['raid', 'meteor', 'mig', 'storm']; } } const k = this.bag.shift(); if (this.start(k)) { this.t = rand(28, 48); this.lk = k; } else { this.t = 4; this.bag.push(k); } } }
+    const mv = P.v ? P.v.sp > 6 : Math.hypot(P.vel.x, P.vel.z) > 3; if (!Net.on && !this.k && G.step > 0 && G.step !== 6 && !G.boss && !G.hush && !G.talk && !Story.h && !Story.mule && Math.hypot(p.x - CR.x, p.z - CR.z) > 260 && !P.dead && !G.tr && !Colos.on && Math.hypot(p.x - S0.x, p.z - S0.z) > 230) { this.t -= dt * (mv ? 1 : .3) * (G.fight > 0 ? .7 : 1); if (this.t < 0) { this.start('storm'); this.t = rand(420, 660); } }
     this.mark = null; const sw = this.k === 'storm' && this.bt > 0 ? 1 : 0; this.storm = damp(this.storm, sw, sw ? .45 : .35, dt); if (!sw && this.storm < .01) this.storm = 0;
     if (this.k === 'storm') { this.bt -= dt; if (this.bt < 0 && this.storm < .25) { this.k = null; idleSay('RATTY-11', '폭풍이 지나갔어요. 휴, 렌즈에 모래가 잔뜩 꼈어요.'); } }
     if (this.k === 'mig' && (this.bt -= dt) < 0) this.k = null; if (this.k === 'mig' && Math.random() < dt * 5) Snd.noise(.25, 110, .16 * boing(Fauna.herds[0].x, Fauna.herds[0].z)); if (this.storm > .05) this.wind(dt, p); if (this.mt) this.meteor(dt, p); if (this.tr) this.raid(dt, p);

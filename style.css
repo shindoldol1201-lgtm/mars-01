@@ -109,3 +109,11 @@ body:has(#tune.on) #toast{top:32%!important;bottom:auto}@media(max-height:480px)
 #pad #bPic{right:74px}
 #pad button:not(#bFire){background:rgba(246,234,212,.6)}
 body:not(.robo) #fgt{opacity:0!important}
+
+/* 플레이 화면의 작은 지도 */
+#mini{left:max(20px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));width:164px;height:164px;opacity:0;transition:opacity .4s;pointer-events:none}#mini.on{opacity:.94}#mini canvas{display:block;width:100%;height:100%;border-radius:50%;border:3px solid var(--ink);background:#6b4c50}#mini kbd{position:absolute;right:2px;bottom:4px;margin:0}
+#tips,#ntips{bottom:200px}
+.touch #mini{top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));bottom:auto;width:104px;height:104px}.touch.playing #mini.on{pointer-events:auto}.touch #mini kbd{display:none}
+.touch #obj{left:calc(max(12px,env(safe-area-inset-left)) + 118px);max-width:calc(100vw - 330px)}.touch #ttips{top:126px}
+@media(max-aspect-ratio:1/1){.touch #obj{left:128px;top:calc(82px + env(safe-area-inset-top));max-width:calc(100vw - 142px)}.touch #sub{top:calc(126px + env(safe-area-inset-top))}.touch #ttips{top:190px}}
+#gar .nv{order:-2}#gar .nx{order:-1}

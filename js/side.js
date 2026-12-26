@@ -1,4 +1,4 @@
-// side.js : 부가 활동 — 통신탑 복구와 빠른 이동, 야외 음성 기록, 호버 경주, 현상 수배, 둥지, 고철 투기장, 촬영 도감, 탈것 강화, 수첩
+// side.js : 통신탑 복구와 빠른 이동, 야외 음성 기록, 탈것 강화, 수첩. 호버 경주·현상 수배·둥지·고철 투기장은 함께하기에서만 쓴다
 const _k0 = new V3(), _k1 = new V3(), _k2 = new V3();
 const has = (a, i) => (a || []).includes(i), put_ = (k, i) => { (G[k] ||= []).includes(i) || G[k].push(i); };
 const cellOf = (x, z) => clamp(Math.floor((x + HALF) / CELL), 0, 2) + clamp(Math.floor((z + HALF) / CELL), 0, 2) * 3;
@@ -12,44 +12,28 @@ const faceXZ = (g, x, z) => { g.rotation.y = Math.atan2(x - g.position.x, z - g.
 function reward(n, why) { G.scrap = (G.scrap || 0) + n; toast(`${why} · 고철 +${n}`, 3.4); save(); }
 
 // ══ 통신탑: 탑 밑의 중계기를 살리면 그 지역 지도가 밝혀지고 빠른 이동이 열린다 ══
-// k: 0 차단기 세 개를 시간 안에 올리기, 1 신호가 이어질 때까지 지키기, 2 주파수 맞추기
-const RELAY = [
-  { p: [-1023, 1585], k: 0, b: [[-1034, 1620], [-1012, 1636], [-986, 1601]] }, { p: [354, 986], k: 1 }, { p: [946, 302], k: 0, b: [[942, 352], [972, 356], [987, 320]] },
-  { p: [-302, 330], k: 2 }, { p: [-986, -327], k: 1 }, { p: [458, -1017], k: 2 }, { p: [-996, -1573], k: 2 }, { p: [1075, -1579], k: 0, b: [[1092, -1606], [1047, -1639], [1033, -1592]] }, { p: [1637, 1021], k: 1 }];
+const RELAY = [{ p: [-1023, 1585] }, { p: [354, 986] }, { p: [946, 302] }, { p: [-302, 330] }, { p: [-986, -327] }, { p: [458, -1017] }, { p: [-996, -1573] }, { p: [1075, -1579] }, { p: [1637, 1021] }];
 const Relay = {
   on: null, init(sc) {
     // 탑의 버팀 다리에 가리지 않게 조금 더 바깥으로
     const out = (q, t, d) => { const a = Math.atan2(q[0] - t[0], q[1] - t[1]), h = H(q[0], q[1]); for (let k = d; k > 0; k--) { const x = q[0] + Math.sin(a) * k, z = q[1] + Math.cos(a) * k; if (Math.abs(H(x, z) - h) < k * .4 && H(x, z) > .5) return [x, z]; } return q; };
     RELAY.forEach((r, i) => {
-      r.p = out(r.p, TOWERS[i], 9); if (r.b) r.b = r.b.map(q => out(q, TOWERS[i], 6)); const [x, z] = r.p, y = gY(x, z), g = r.g = S_('relay'), t = TOWERS[i]; g.position.set(x, y, z); g.rotation.y = Math.atan2(x - t[0], z - t[1]); sc.add(g); r.pos = new V3(x + Math.sin(g.rotation.y) * 1.5, y + 1.9, z + Math.cos(g.rotation.y) * 1.5); World.statics.push({ x, z, r: 1.7, y: y + 5 }); g.p.dish.rotation.x = .75;
-      r.B = (r.b || []).map(([bx, bz]) => { const m = S_('breaker'), by = gY(bx, bz); m.position.set(bx, by, bz); faceXZ(m, bx * 2 - t[0], bz * 2 - t[1]); sc.add(m); World.statics.push({ x: bx, z: bz, r: .45, y: by + 2.4 }); return { g: m, p: new V3(bx, by + 1.8, bz), on: 0 }; });
+      r.p = out(r.p, TOWERS[i], 9); const [x, z] = r.p, y = gY(x, z), g = r.g = S_('relay'), t = TOWERS[i]; g.position.set(x, y, z); g.rotation.y = Math.atan2(x - t[0], z - t[1]); sc.add(g); r.pos = new V3(x + Math.sin(g.rotation.y) * 1.5, y + 1.9, z + Math.cos(g.rotation.y) * 1.5); World.statics.push({ x, z, r: 1.7, y: y + 5 }); g.p.dish.rotation.x = .75;
     });
   },
   ring(t, p) { const r = $('ring'); r.classList.toggle('on', !!t); if (t) { r.querySelector('span').textContent = t; r.style.setProperty('--p', p); } else r.querySelector('span').textContent = '송출 중'; },
-  start(i) {
-    const r = RELAY[i]; this.on = { i, r, t: 0, k: r.k, up: 0, n: 0, w: 1.2, z: rand(.3, .7), wd: .13 }; Snd.lever(); if (r.k === 0) { r.B.forEach(b => b.on = 0); G.say('RATTY-11', '탑을 둘러싼 차단기 세 개를 올려야 해요. 전기가 새고 있으니 45초 안에요!'); } else if (r.k === 1) G.say('RATTY-11', '신호를 찾는 중이에요. 소리를 듣고 몰려올 거예요. 이어질 때까지 곁을 지켜요!'); else { $('tune').classList.add('on'); toast(I.touch ? '바늘이 밝은 칸에 올 때 글자를 누르세요' : '바늘이 밝은 칸에 올 때 F', 5); }
-  },
-  stop(t) { this.on = null; this.ring(); $('tune').classList.remove('on'); if (t) { toast(t, 3); Snd.alarm(); } },
-  tap() { const o = this.on, v = .5 + .5 * Math.sin(o.t * (2.1 + o.n * .5)); if (Math.abs(v - o.z) < o.wd + .02) { o.n++; Snd.tone(520 + o.n * 160, .3, 'triangle', .14); FX.star(o.r.pos, 1.4, '#a8e6d4'); if (o.n >= 3) return this.done(o.i); o.z = rand(.15, .85); o.wd -= .025; } else { Snd.tone(160, .25, 'square', .1); o.n = Math.max(0, o.n - 1); toast('빗나갔습니다', 1); } },
   done(i) {
-    const r = RELAY[i]; this.stop(); put_('tw', i); const n = G.tw.length; P.hp = 100; Snd.get(); [0, 4, 7, 12].forEach((q, j) => Snd.tone(330 * 2 ** (q / 12), 1.1, 'triangle', .1, Snd.c && Snd.c.currentTime + j * .13, 0, true)); FX.add('r', r.pos.x, r.pos.y + 3, r.pos.z, 0, 0, 0, 1, 1.4, '#a8e6d4', { grow: 45 }); banner('통신탑 복구', `${TNAME(i)} · ${n} / 9`); reward(n === 9 ? 60 : 10, '중계기 수리');
-    if (n === 1) { G.say('RATTY-11', '탑이 살아났어요! 이 지역에 뭐가 있는지 지도에 전부 나와요.'); G.say('RATTY-11', '지도에서 살아난 탑을 누르면 그곳으로 바로 갈 수 있어요. 원리는…… 묻지 마세요.'); } else if (n === 9) G.say('RATTY-11', '아홉 개 전부 켜졌어요. 화성에서 화성으로 하는 통화라면 이제 어디서든 터져요. 받을 사람이…… 우리뿐이지만요.');
+    const r = RELAY[i]; put_('tw', i); const n = G.tw.length; P.hp = 100; Snd.get(); [0, 4, 7, 12].forEach((q, j) => Snd.tone(330 * 2 ** (q / 12), 1.1, 'triangle', .1, Snd.c && Snd.c.currentTime + j * .13, 0, true)); FX.add('r', r.pos.x, r.pos.y + 3, r.pos.z, 0, 0, 0, 1, 1.4, '#a8e6d4', { grow: 45 }); banner('통신탑 복구', `${TNAME(i)} · ${n} / 9`); reward(n === 9 ? 60 : 10, '중계기 수리');
+    if (n === 1) { G.say('RATTY-11', '탑이 살아났어요! 이 지역 지도가 환해졌어요.'); G.say('RATTY-11', '지도에서 살아난 탑을 누르면 그곳으로 바로 갈 수 있어요. 원리는…… 묻지 마세요.'); } else if (n === 9) G.say('RATTY-11', '아홉 개 전부 켜졌어요. 화성에서 화성으로 하는 통화라면 이제 어디서든 터져요. 받을 사람이…… 우리뿐이지만요.');
   },
   update(dt) {
-    const p = P.pos, t = U.uTime.value, o = this.on; RELAY.forEach((r, i) => {
-      const d = Math.hypot(r.p[0] - p.x, r.p[1] - p.z), g = r.g, ok = has(G.tw, i); r.d = d; lookers(g, d, 620); for (const b of r.B) { lookers(b.g, d, 240); b.g.p.lev.rotation.x = damp(b.g.p.lev.rotation.x, b.on || ok ? -1.1 : 1.4, 9, dt); } if (!g.visible) return; const q = g.p.dish; q.rotation.x = damp(q.rotation.x, ok ? 0 : .75, 1.2, dt); if (ok) q.rotation.y += dt * .3;
+    const p = P.pos, t = U.uTime.value; RELAY.forEach((r, i) => {
+      const d = Math.hypot(r.p[0] - p.x, r.p[1] - p.z), g = r.g, ok = has(G.tw, i); r.d = d; lookers(g, d, 620); if (!g.visible) return; const q = g.p.dish; q.rotation.x = damp(q.rotation.x, ok ? 0 : .75, 1.2, dt); if (ok) q.rotation.y += dt * .3;
       if (ok && Math.random() < dt * 2.4) FX.add('r', r.p[0], g.position.y + 7.2, r.p[1], 0, 3.5, 0, .5, 1.5, '#a8e6d4', { grow: 5 }); else if (!ok && d < 90 && Math.random() < dt * 1.2) FX.spark(_k0.copy(r.pos).setY(r.pos.y + 1.6), 5, '#ffd592', 4);
       if (!ok && d < 85 && !this.hi && G.step > 1 && Story.quiet()) { this.hi = 1; G.say('RATTY-11', '저 탑 밑에 통신 중계기가 있어요. 고치면 이 지역 지도가 환해질 거예요.'); }
     });
-    if (!o) return; o.t += dt; const r = o.r; if (P.dead) return this.stop(); if (o.k === 0) { const L = 1 - o.t / 45; this.ring(`차단기 ${r.B.filter(b => b.on).length} / 3`, L); if (L <= 0) return this.stop('전력이 끊겼습니다. 중계기에서 다시 시작하세요'); }
-    if (o.k === 1) { if (r.d > 70) return this.stop('중계기에서 너무 멀어졌습니다'); if (r.d < 42) o.up += dt / 26; this.ring(r.d < 42 ? '신호 연결 중' : '중계기로 돌아가기', o.up); if ((o.w -= dt) < 0 && o.up < .85) { o.w = 7.5; const m = BIOMES[bioAt(...r.p)].mob.filter(k => k !== 'golem' && k !== 'worm' && k !== 'lurk'), k = pick(m), n = k === 'pip' ? 5 : k === 'shell' ? 1 : 2; let a = rand(TAU); for (let i = 0; i < n; i++) for (let q = 0; q < 8; q++, a += .8) { const x = r.p[0] + Math.sin(a) * 40, z = r.p[1] + Math.cos(a) * 40; if (H(x, z) > .3 || k === 'ray') { spawn(k, x, z, { aggro: 40 }); a += .5; break; } } } if (o.up >= 1) this.done(o.i); }
-    if (o.k === 2) { if (r.d > 9) return this.stop('중계기에서 멀어졌습니다'); const e = $('tune'); e.style.setProperty('--v', .5 + .5 * Math.sin(o.t * (2.1 + o.n * .5))); e.style.setProperty('--z', o.z); e.style.setProperty('--w', o.wd); $('tuneT').textContent = `주파수 맞추기 ${o.n} / 3`; }
   },
-  mark() { const o = this.on; if (!o) return null; if (o.k) return o.r.pos; let b = null, bd = 1e9; for (const q of o.r.B) if (!q.on) { const d = q.p.distanceTo(P.pos); if (d < bd) { bd = d; b = q.p; } } return b; },
-  cand(near) {
-    const o = this.on; if (o && o.k === 0) for (const b of o.r.B) if (!b.on && near(b.p, 3.4)) return [b.p, '차단기 올리기', () => { b.on = 1; Snd.lever(); FX.spark(b.p, 14, '#ffd592', 5); if (o.r.B.every(q => q.on)) this.done(o.i); }, null]; if (o) return o.k === 2 ? [o.r.pos, '맞추기', () => this.tap(), null] : null;
-    for (let i = 0; i < 9; i++) if (!has(G.tw, i) && near(RELAY[i].pos, 4)) return [RELAY[i].pos, '중계기 고치기', () => G.fight > 0 && RELAY[i].k === 2 ? toast('먼저 주변의 몬스터를 처리하세요') : this.start(i), ['차단기 세 개 올리기', '신호가 이어질 때까지 지키기', '주파수 맞추기'][RELAY[i].k]]; return null;
-  },
+  cand(near) { for (let i = 0; i < 9; i++) if (!has(G.tw, i) && near(RELAY[i].pos, 4)) return [RELAY[i].pos, '중계기 고치기', () => G.fight > 0 ? toast('먼저 주변의 몬스터를 처리하세요') : this.done(i), '지도와 빠른 이동 열기']; return null; },
   // 빠른 이동
   no() { return IN ? '건물 안에서는 이동할 수 없습니다' : G.step < 1 ? '아직 이동할 수 없습니다' : Story.h ? '연료봉을 옮기는 중입니다' : Story.mule && Story.mule.go ? '수송차를 쫓는 중입니다' : G.boss || Side.busy() ? '지금 하는 일을 먼저 끝내세요' : G.fight > 0 ? '싸우는 중에는 이동할 수 없습니다' : P.dead || G.tr || G.drop ? '지금은 이동할 수 없습니다' : null; },
   go(i) {
@@ -245,37 +229,34 @@ const Up = {
 const Note = {
   tab: 0, toggle(on = G.state !== 'note') { if (on && G.state !== 'play') return; if (on && (G.talk || G.cine || G.pic)) return; G.state = on ? 'note' : 'play'; $('note').classList.toggle('on', on); if (on) { document.exitPointerLock?.(); this.draw(); } else relock(); Snd.ui(); },
   draw() {
-    const T = ['한눈에', '음성 기록', '도감', '경주', '수배'], el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }; $('noteT').replaceChildren(...T.map((t, i) => { const b = el('button', i === this.tab ? 'p' : '', t); b.onclick = () => { this.tab = i; Snd.ui(); this.draw(); }; return b; })); const B = $('noteB'); B.scrollTop = 0; B.className = 'n' + this.tab;
-    if (this.tab === 0) { const w = Object.values(G.rc || {}).filter(r => r[0] === 1).length, L = [['통신탑 복구', G.tw?.length, 9, '탑 밑의 중계기를 고치면 지역이 밝혀지고 빠른 이동이 열린다'], ['음성 기록', G.logs.length, LOGS.length, '건물 안과 전망 좋은 곳에 남아 있다'], ['경주 1위', w, 6, '출발판을 찾아 참가한다'], ['현상 수배', G.wb?.length, 5, '길가의 수배지를 읽는다'], ['둥지 소탕', G.ns?.length, 6, '몬스터가 끝없이 나오는 언덕을 부순다'], ['촬영 도감', G.ph?.length, DEX.length, I.touch ? '사진 버튼으로 찍는다' : 'T 키로 사진기를 든다'], ['투기장 등급', G.ar, 3, '탑승 로봇으로 출전한다'], ['편지 배달', G.ml?.length, 5, '우체부 7호가 부탁한다']]; B.replaceChildren(el('p', 'sc', `가진 고철 ${G.scrap || 0}`), ...L.map(([n, a = 0, b, d]) => { const r = el('div', 'rw' + (a >= b ? ' ok' : '')); r.append(el('b', '', n), el('span', '', `${a} / ${b}`), el('small', '', d)); const i = el('i'); i.style.setProperty('--p', a / b); r.append(i); return r; })); }
+    const T = ['한눈에', '음성 기록'], el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }; $('noteT').replaceChildren(...T.map((t, i) => { const b = el('button', i === this.tab ? 'p' : '', t); b.onclick = () => { this.tab = i; Snd.ui(); this.draw(); }; return b; })); const B = $('noteB'); B.scrollTop = 0; B.className = 'n' + this.tab;
+    if (this.tab === 0) { const L = [['귀환 부품', G.got.length, 7, '귀환선을 띄우는 데 필요하다'], ['탈것', VK.filter(k => Vs[k].own).length, VK.length, '길가에 주인 없이 서 있다. 지도에 물음표로 나온다'], ['통신탑 복구', G.tw?.length, 9, '탑 밑의 중계기를 고치면 지도가 밝혀지고 빠른 이동이 열린다'], ['음성 기록', G.logs.length, LOGS.length, '건물 안과 전망 좋은 곳에 남아 있다']]; B.replaceChildren(el('p', 'sc', `가진 고철 ${G.scrap || 0}`), ...L.map(([n, a = 0, b, d]) => { const r = el('div', 'rw' + (a >= b ? ' ok' : '')); r.append(el('b', '', n), el('span', '', `${a} / ${b}`), el('small', '', d)); const i = el('i'); i.style.setProperty('--p', a / b); r.append(i); return r; })); }
     if (this.tab === 1) B.replaceChildren(...LOGS.map((l, n) => [l, n]).sort((a, b) => has(G.logs, b[1]) - has(G.logs, a[1])).map(([l, n]) => { const h = has(G.logs, n), r = el('div', 'lg' + (h ? '' : ' no')); r.append(el('b', '', h ? l[4] : '아직 못 들음'), el('small', '', l[0] >= 0 ? FACS[l[0]].name : l[0] === -2 ? '걸어 다니는 산' : BIOMES[bioAt(l[1], l[2])].name)); if (h) for (const t of l.slice(5)) r.append(el('p', '', t)); return r; }));
-    if (this.tab === 2) B.replaceChildren(...DEX.map(([k, n, c, t], i) => { const h = has(G.ph, i), r = el('div', 'dx' + (h ? '' : ' no')); const f = el('div', 'ph'); if (h && Photo.pics[i]) { const m = el('img'); m.src = Photo.pics[i]; m.alt = n; f.append(m); } else f.textContent = h ? n : '?'; r.append(f, el('b', '', h ? n : c), el('small', '', h ? t : '아직 찍지 못함')); return r; }));
-    if (this.tab === 3) B.replaceChildren(...RACES.map((r, i) => { const b = G.rc?.[i], d = el('div', 'rw' + (b?.[0] === 1 ? ' ok' : '')); d.append(el('b', '', r.n), el('span', '', b ? `${b[0]}위  ${tm(b[1])}` : '기록 없음'), el('small', '', `${BIOMES[bioAt(r.x, r.z)].name} · ${r.v ? VDEF[r.v].name : '호버 탈것 아무거나'} · ${(r.L / 1000).toFixed(1)} km`)); return d; }));
-    if (this.tab === 4) B.replaceChildren(...WANTED.map((w, i) => { const h = has(G.wb, i), s = h || has(G.ws, i), d = el('div', 'rw' + (h ? ' ok' : '')); d.append(el('b', '', s ? w.n : '이름 모를 녀석'), el('span', '', h ? '해결' : `고철 ${w.pay}`), el('small', '', s ? w.t : `${BIOMES[bioAt(w.x, w.z)].name} 어딘가의 수배지에 적혀 있다`)); return d; }));
   }
 };
 
 // ══ 모두 묶기 ══
 const Side = {
   sel: -1, KEYS: ['tw', 'rc', 'wb', 'ws', 'ns', 'ar', 'ph', 'up', 'ub'],
-  init(sc) { Relay.init(sc); Logs.init(sc); Race.init(sc); Bounty.init(sc); Nest.init(sc); Arena.init(sc); applyUp(); },
-  busy: () => !!(Relay.on || Race.on || Arena.on), quiet: () => !!(Race.on || Arena.on || Relay.on),
+  init(sc) { Relay.init(sc); Logs.init(sc); const n = World.statics.length; Race.init(sc); Bounty.init(sc); Nest.init(sc); Arena.init(sc); for (const q of World.statics.slice(n)) q.co = 1; applyUp(); this.xt = [...RACES.map(r => r.g), ...WANTED.map(w => w.g), ...Arena.F, ...Nest.l.map(n => n.g)]; },
+  busy: () => !!(Race.on || Arena.on), quiet: () => !!(Race.on || Arena.on),
   update(dt) {
-    if (IN || G.hush) { if (this.busy() || G.pic) this.reset(); if (IN) { for (const l of [RACES.map(r => r.g), WANTED.map(w => w.g), Arena.F, Logs.l.map(o => o.g), Nest.l.map(n => n.g), ...RELAY.map(r => [r.g, ...r.B.map(b => b.g)])]) for (const g of l) g.visible = false; return; } }
-    const b = this.busy(); Relay.update(dt); Logs.update(dt); Race.update(dt); Bounty.update(dt); Nest.update(dt); Arena.update(dt); if (b !== this.pb) { this.pb = b; objText(); }
+    if (IN || G.hush) { if (this.busy() || G.pic) this.reset(); if (IN) { for (const g of [...this.xt, ...Logs.l.map(o => o.g), ...RELAY.map(r => r.g)]) g.visible = false; return; } }
+    const b = this.busy(); Relay.update(dt); Logs.update(dt); if (!Net.on) { for (const g of this.xt) g.visible = false; return; } Race.update(dt); Bounty.update(dt); Nest.update(dt); Arena.update(dt); if (b !== this.pb) { this.pb = b; objText(); }
   },
-  reset() { if (Relay.on) Relay.stop(); if (Race.on) Race.end(); if (Arena.on) Arena.end(); if (G.pic) Photo.toggle(false); },
-  obj() { if (Net.on) return Net.obj(); const o = Relay.on; return o ? ['탑 둘레의 차단기 세 개 올리기', '중계기 곁을 지키기', '주파수 맞추기'][o.k] : Race.on ? ' ' : Arena.on ? `고철 투기장 · ${RANKS[Arena.on.i].n}` : null; },
-  mark() { return Relay.mark() || Race.mark(); },
-  get big() { return Net.on ? Net.big() : Bounty.big || Arena.big; },
+  reset() { if (Race.on) Race.end(); if (Arena.on) Arena.end(); if (G.pic) Photo.toggle(false); },
+  obj() { if (Net.on) return Net.obj(); return Race.on ? ' ' : Arena.on ? `고철 투기장 · ${RANKS[Arena.on.i].n}` : null; },
+  mark() { return Race.mark(); },
+  get big() { return Net.on ? Net.big() : null; },
   kill(e) { if (e.tag === 'big') { Bounty.kill(e); return 1; } if (e.k === 'nest') { Nest.kill(e); return 1; } return e.tag === 'arena'; },
-  cand() { if (Net.on) return Net.cand(); if (IN || G.hush || G.pic) return null; const p = P.pos, v = P.v ? P.v.d.r : 0, near = (q, r) => Math.hypot(q.x - p.x, q.z - p.z) < r + v && Math.abs(q.y - p.y) < 6; return Relay.cand(near) || (this.busy() ? null : Logs.cand(near) || (Story.h ? null : Race.cand(near) || Bounty.cand(near) || Arena.cand(near))); },
+  cand() { if (Net.on) return Net.cand(); if (IN || G.hush || G.pic) return null; const p = P.pos, v = P.v ? P.v.d.r : 0, near = (q, r) => Math.hypot(q.x - p.x, q.z - p.z) < r + v && Math.abs(q.y - p.y) < 6; return Relay.cand(near) || Logs.cand(near); },
   save: () => Object.fromEntries(Side.KEYS.map(k => [k, G[k]])), load(d) { for (const k of Side.KEYS) G[k] = d[k] ? JSON.parse(JSON.stringify(d[k])) : undefined; applyUp(); },
   // ── 지도 ──
   shown: (x, z) => has(G.tw, TCELL[cellOf(x, z)]),
   // 아직 탑을 고치지 않은 지역은 먼지 낀 듯 흐리게
   fog(x, at, k) { for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { if (has(G.tw, TCELL[i + j * 3])) continue; const [X, Y] = at(-HALF + i * CELL, -HALF + j * CELL), s = CELL * k; x.save(); x.beginPath(); x.rect(X, Y, s, s); x.clip(); x.fillStyle = 'rgba(92,66,74,.46)'; x.fillRect(X, Y, s, s); x.strokeStyle = 'rgba(43,32,40,.2)'; x.lineWidth = 1.2; x.beginPath(); for (let q = -s; q < s; q += 9) { x.moveTo(X + q, Y); x.lineTo(X + q + s, Y + s); } x.stroke(); x.restore(); } },
   icons() { // [자리, 색, 글자, 이름, 끝남]
-    const L = [], S = this.shown; RACES.forEach((r, i) => S(r.x, r.z) && L.push([r.pos, '#c08a3a', '경', r.n, G.rc?.[i]?.[0] === 1])); WANTED.forEach((w, i) => { if (S(w.p.x, w.p.z) && !has(G.wb, i) && !has(G.ws, i)) L.push([w.p, '#8a4a5a', '수', '수배지']); if (!has(G.wb, i) && has(G.ws, i)) L.push([w, '#a83c3c', '!', w.n]); }); Nest.l.forEach(n => S(n.x, n.z) && !has(G.ns, n.i) && L.push([n, '#7a4a6e', '둥', '둥지'])); if (S(AREN.x, AREN.z)) L.push([AREN, '#6b5a50', '투', '고철 투기장', G.ar > 2]); for (const o of Logs.l) if (!has(G.logs, o.n) && (o.l[0] === -2 ? S(Colos.x, Colos.z) : S(o.p.x, o.p.z))) L.push([o.p, '#4f7f86', '음', '음성 기록']); return L;
+    const L = [], S = this.shown; for (const o of Logs.l) if (!has(G.logs, o.n) && (o.l[0] === -2 ? S(Colos.x, Colos.z) : S(o.p.x, o.p.z))) L.push([o.p, '#4f7f86', '음', '음성 기록']); return L;
   },
   map(x, at, txt, F, big) {
     const ink = '#2b2028'; for (const [p, c, t, n, ok] of this.icons()) { const [X, Y] = at(p.x, p.z), r = big ? 8.5 : 6; x.beginPath(); x.roundRect(X - r, Y - r, r * 2, r * 2, 3.5); x.fillStyle = ok ? '#8fa79a' : c; x.fill(); x.lineWidth = 1.8; x.strokeStyle = ink; x.stroke(); x.fillStyle = '#fff6e4'; x.font = `400 ${big ? 11 : 8}px "Black Han Sans",sans-serif`; x.fillText(t, X, Y + (big ? 4 : 3)); if (big && t === '!') txt(n, X, Y + 21, F); }

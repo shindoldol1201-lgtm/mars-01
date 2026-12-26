@@ -8,7 +8,7 @@ const Opt = {
   d: { df: 1, q: 0, sens: 1, snd: 1, cam: 0, lv: null },
   load() { const o = lsGet('mars01.opt') || {}, d = this.d, n = (k, a, b, i) => { const v = o[k]; if (typeof v === 'number' && isFinite(v)) d[k] = i ? Math.round(clamp(v, a, b)) : clamp(v, a, b); }; n('df', 0, 2, 1); n('q', 0, 3, 1); n('sens', .3, 2.2); n('snd', 0, 1, 1); n('cam', 0, 4, 1); n('lv', 0, 4, 1); G.sens = d.sens; $('sens').value = d.sens; Snd.on = !!d.snd; G.camMode = d.cam; Perf.pick(d.q, true); this.show(); },
   put(k, v) { this.d[k] = v; lsPut('mars01.opt', this.d); },
-  show() { const d = this.d; $('bQ').textContent = '화질 ' + ['자동', '낮음', '보통', '높음'][d.q]; $('bDf').textContent = '난이도 ' + DFN[Net.on ? 1 : d.df]; $('bDf').disabled = !!Net.on; $('bPh').hidden = !!Net.on || !!IN; $('bSnd').textContent = '소리 ' + (Snd.on ? '켜짐' : '꺼짐'); $('bView').textContent = '시점 ' + CAMS[G.camMode]; for (const b of $('dfs').children) { const on = +b.dataset.d === d.df; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); } },
+  show() { const d = this.d; $('bQ').textContent = '화질 ' + ['자동', '낮음', '보통', '높음'][d.q]; $('bDf').textContent = '난이도 ' + DFN[Net.on ? 1 : d.df]; $('bDf').disabled = !!Net.on; $('bSnd').textContent = '소리 ' + (Snd.on ? '켜짐' : '꺼짐'); $('bView').textContent = '시점 ' + CAMS[G.camMode]; for (const b of $('dfs').children) { const on = +b.dataset.d === d.df; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); } },
   diff(i) { this.put('df', i); this.show(); Snd.ui(); }
 };
 // ── 난이도: 받는 피해, 몬스터 체력, 나타나는 수, 경주 상대의 속도. 함께하기에서는 모두 보통 ──
@@ -72,7 +72,6 @@ const canSave = () => !Net.on && ['play', 'pause'].includes(G.state) && G.pid &&
 
 // 화면 요소가 준비된 뒤 boot() 에서 한 번 부른다
 function keepInit() {
-  $('bPh').onclick = () => { pause(false); Photo.toggle(true); };
 // ── 창을 떠날 때: 멈추고 저장하고 소리를 끈다 ──
 function away() { if (canSave()) save(true); if (!Net.on && G.state === 'play' && !G.cine) pause(true); for (const k in K) K[k] = false; I.fire = I.alt = I.guard = false; I.stick = I.look = null; I.mx = I.my = 0; $('stick').style.display = 'none'; try { Snd.c && Snd.c.suspend(); } catch { } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) away(); else { Perf.reset(); try { Snd.c && Snd.c.resume(); } catch { } } }); addEventListener('pagehide', () => { if (canSave()) save(true); });

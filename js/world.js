@@ -285,7 +285,7 @@ void main(){vec3 d=normalize(vD);float y=d.y;vec3 c=mix(uFog,uMid,smoothstep(.0,
     let hit = 0; const cx = Math.floor(pos.x / CH), cz = Math.floor(pos.z / CH);
     const test = c => { if (pos.y > c.y) return; if (c.hw) { const dx = pos.x - c.x, dz = pos.z - c.z; if (Math.abs(dx) + Math.abs(dz) > (c.r + r) * 1.5) return; const u = dx * c.c - dz * c.s, v = dx * c.s + dz * c.c, qx = clamp(u, -c.hw, c.hw), qz = clamp(v, -c.hd, c.hd); let eu = u - qx, ev = v - qz; const d = Math.hypot(eu, ev); if (d >= r) return; if (d > 1e-4) { eu *= (r - d) / d; ev *= (r - d) / d; } else if (c.hw - Math.abs(u) < c.hd - Math.abs(v)) { eu = Math.sign(u || 1) * (c.hw + r - Math.abs(u)); ev = 0; } else { ev = Math.sign(v || 1) * (c.hd + r - Math.abs(v)); eu = 0; } pos.x += eu * c.c + ev * c.s; pos.z += -eu * c.s + ev * c.c; hit = Math.max(hit, r - d); return; } const dx = pos.x - c.x, dz = pos.z - c.z, R_ = c.r + r, d2 = dx * dx + dz * dz; if (d2 < R_ * R_ && d2 > 1e-6) { const d = Math.sqrt(d2), k = (R_ - d) / d; pos.x += dx * k; pos.z += dz * k; hit = Math.max(hit, R_ - d); } };
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const c = this.chunks.get((cx + i) + ',' + (cz + j)); if (c) for (const q of c.cols) test(q); }
-    for (const q of this.statics) test(q); for (const q of Fauna.cols) test(q);
+    for (const q of this.statics) if (!q.co || Net.on) test(q); for (const q of Fauna.cols) test(q);
     const L = HALF - 25; if (Math.abs(pos.x) > L) { pos.x = clamp(pos.x, -L, L); hit = 1; } if (Math.abs(pos.z) > L) { pos.z = clamp(pos.z, -L, L); hit = 1; } return hit;
   }
 };

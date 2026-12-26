@@ -285,7 +285,7 @@ const Net = {
     for (let i = this.pings.length - 1; i >= 0; i--) { const p = this.pings[i]; if ((p.t -= dt) < 0) { p.e.remove(); this.pings.splice(i, 1); continue; } const [x, y, ok] = pj(p, p.y + 2.2), D = Math.hypot(p.x - P.pos.x, p.z - P.pos.z); p.e.style.display = ok ? '' : 'none'; if (ok) p.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; p.e.children[1].textContent = `${this.nm(p.o)} ${Math.round(D)} m`; if (D < 320 && Math.random() < dt * 26) FX.add('b', p.x + rand(-.2, .2), p.y + rand(0, 9), p.z + rand(-.2, .2), 0, 3, 0, .13, .8, NCOL[p.o === this.o ? this.c : this.by(p.o)?.c || 0][1], { grow: .4 }); }
   },
   // 이야기 사람들과 물건은 이 모드에 없다
-  hush(dt) { Story.chT = 0; Talk.tick(dt); const d = Math.hypot(P.pos.x - CR.x, P.pos.z - CR.z); Story.wreck.visible = d < 1500; for (const m of Story.wreck.children) m.visible = d < 170 ? !m.lo : !!m.lo; Story.bb.visible = Story.rod.visible = Story.chip.visible = Npc.mo.visible = Npc.po.visible = false; for (const b of Npc.box) b.g.visible = false; },
+  hush(dt) { Story.chT = 0; Talk.tick(dt); const d = Math.hypot(P.pos.x - CR.x, P.pos.z - CR.z); Story.wreck.visible = d < 1500; for (const m of Story.wreck.children) m.visible = d < 170 ? !m.lo : !!m.lo; Story.bb.visible = Story.rod.visible = Story.chip.visible = Npc.mo.visible = Npc.po.visible = false; },
   late(dt) {
     const g = this.gs; if (g) { g.t += dt; if (g.t > NGE.find(q => q[0] === g.k)[2] || g.k === 'sit' && (P.v || inp.mag > .1 || inp.jump || P.aimT > 0 || !P.ground)) this.gs = null; else if (!P.fp) this.gest(g.k, g.t); } this.tick(dt); if (!this.on) return; this.shots(); this.tags(dt); if (this.rsT > 0 && (this.rsT -= dt) <= 0) $('res').classList.remove('on'); this.send(dt);
   },

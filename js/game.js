@@ -4,7 +4,7 @@
 const $ = i => document.getElementById(i), KEY = 'mars01.save.v2';
 const G = window.G = {
   state: 'load', scene: null, name: '', step: 0, energy: 1, enLock: 0, boosting: false, shake: 0, fight: 0, kills: 0, shots: [], tgt: null, tgtT: 0, time: 0, camMode: 0, got: [], logs: [], backs: [], fit: 0, eden: 0, arc: 0, jet: 0, wp: null, beat: 0, cine: null, fireT: 0, parts: 0, spawnT: 4, idle: 0,
-  dustC() { return ['#c99a86', '#dcb497', '#bd8f84', '#c1805f', '#b5ad86', '#d3bda6', '#e6ebf0', '#b98a80', '#cfa78c'][World.bio]; }
+  dustC() { return ['#aaa098', '#e2bbb8', '#bba98a', '#a96753', '#a3a57f', '#c4cabd', '#e6ebf0', '#7d7182', '#d3b684'][World.bio]; }
 };
 const PN = () => G.name || '대원';
 // ── 입력 ──

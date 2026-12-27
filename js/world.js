@@ -7,25 +7,31 @@ const GRID = [[6, 5, 7], [4, 3, 2], [0, 1, 8]]; // 북→남, 서→동
 const hx = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 // props: [이름, 청크당 개수, 최소크기, 최대크기]
 const BIOMES = [
-  { name: '아레스 기지 폐허', g: '#cda294', g2: '#bd8f81', rock: '#a5766d', top: '#84a3be', mid: '#c5c5d2', fog: '#e7d0c0', water: '#75a9a4', mob: ['crab', 'crab', 'blob'],
-    props: [['scrap', 13.65, .7, 1.8], ['bush', 14.4, .6, 1.4], ['barrier', 1.5, .9, 1.1], ['rockA', 5.1, .6, 1.8], ['rockC', 5.1, .6, 1.6], ['pebble', 23.2, .6, 1.8], ['panel', 5.1, .7, 1.4], ['pipe', 3.06, .8, 1.3], ['container', 2.72, .9, 1.1], ['mast', 1.7, .8, 1.2], ['solar', 2.72, .9, 1.2], ['silo', 0.85, .8, 1.2], ['dome', 0.53, .8, 1.5], ['ftower', 0.06, .5, .8], ['mesaC', 0.15, .6, 1.1], ['succ', 8.33, .6, 1.5], ['grass', 158.4, .5, 1]] },
-  { name: '장밋빛 사구', g: '#dfbba4', g2: '#d4a994', rock: '#bb8978', top: '#7ba9b9', mid: '#bfcece', fog: '#eeddc3', water: '#75a9a4', mob: ['blob', 'blob', 'worm'],
-    props: [['bush', 18, .6, 1.5], ['rockA', 3, .5, 1.6], ['grass', 100.8, .6, 1.2], ['rockC', 3.4, .6, 1.6], ['pebble', 14.28, .6, 1.6], ['cactus', 8.5, .7, 1.6], ['succ', 11.9, .6, 1.8], ['ribs', 0.85, .8, 1.8], ['spire', 0.85, .7, 1.4], ['mesaA', 0.28, .7, 1.3], ['arch', 0.15, .8, 1.3], ['hoodoo', 3.4, .8, 2], ['panel', 0.61, .7, 1.2], ['flower', 26.6, .7, 1.4]] },
-  { name: '끊어진 고속도로', g: '#c5998d', g2: '#b68780', rock: '#966c6c', top: '#8995ba', mid: '#c6bdcf', fog: '#e8ccc0', water: '#75a9a4', mob: ['crab', 'blob', 'crab'],
-    props: [['scrap', 13.65, .7, 1.6], ['bush', 16.2, .6, 1.5], ['panel', 1.2, .7, 1.2], ['rockA', 6.8, .6, 2], ['rockB', 5.1, .6, 1.6], ['pebble', 23.2, .6, 1.8], ['wreck', 2.72, .9, 1.1], ['barrier', 4.08, .9, 1.1], ['lamp', 2.04, .9, 1.1], ['container', 1.7, .9, 1.1], ['mesaB', 0.38, .7, 1.4], ['mesaC', 0.25, .7, 1.3], ['succ', 5.95, .6, 1.4], ['cactus', 3.4, .7, 1.3], ['grass', 190.2, .5, 1], ['silo', 0.26, .8, 1]] },
-  { name: '붉은 돌산 협곡', g: '#c18770', g2: '#b17663', rock: '#935c54', top: '#6a9ba5', mid: '#b4c9c1', fog: '#f0daba', water: '#75a9a4', mob: ['worm', 'crab', 'blob'],
-    props: [['bush', 18, .6, 1.6], ['grass', 115.2, .6, 1.2], ['flower', 9.1, .7, 1.2], ['rockA', 8.5, .7, 2.6], ['rockB', 8.5, .7, 2.4], ['rockC', 6.8, .7, 2.2], ['pebble', 26.77, .6, 2], ['hoodoo', 6.8, .8, 2.4], ['spire', 2.72, .7, 1.8], ['mesaA', 0.75, .7, 1.6], ['mesaB', 0.88, .7, 1.7], ['mesaC', 0.5, .7, 1.4], ['arch', 0.5, .8, 1.5], ['succ', 5.95, .6, 1.4], ['cactus', 3.4, .7, 1.5]] },
-  { name: '실패한 숲', g: '#9db190', g2: '#c8a691', rock: '#9c7a6f', top: '#85b3ad', mid: '#c6d8c7', fog: '#ebe9d0', water: '#75a9a4', mob: ['stalker', 'blob', 'stalker'],
+  { name: '아레스 기지 폐허', g: '#b3aaa2', g2: '#968d89', rock: '#7f7775', top: '#7f95ad', mid: '#bcc3cb', fog: '#dcd6cf', water: '#75a9a4', mob: ['crab', 'crab', 'blob'],
+    props: [['scrap', 20, .7, 2], ['barrier', 3, .9, 1.1], ['rockC', 3, .6, 1.4], ['pebble', 26, .6, 1.8], ['panel', 9, .7, 1.6], ['pipe', 4.6, .8, 1.3], ['container', 3.4, .9, 1.1], ['mast', 2.2, .8, 1.2], ['solar', 3.4, .9, 1.2], ['silo', 1, .8, 1.2], ['dome', .62, .8, 1.5], ['ftower', .06, .5, .8], ['bush', 4, .6, 1.2], ['grass', 60, .5, .9]] },
+  { name: '장밋빛 사구', g: '#e8c6c0', g2: '#dcafb1', rock: '#c08d95', top: '#8e9ac6', mid: '#dcc6d8', fog: '#f5ddd8', water: '#75a9a4', mob: ['blob', 'blob', 'worm'],
+    props: [['ribs', 1.9, .8, 2.4], ['flower', 34, .7, 1.4], ['succ', 7, .6, 1.8], ['bush', 5, .6, 1.3], ['pebble', 7, .5, 1.2], ['rockC', 1.2, .6, 1.3], ['spire', .22, .7, 1.2], ['grass', 40, .6, 1.1]] },
+  { name: '끊어진 고속도로', g: '#c4b594', g2: '#ab9a7b', rock: '#857b63', top: '#7fa3b8', mid: '#c5d3cf', fog: '#e9e4c9', water: '#75a9a4', mob: ['crab', 'blob', 'crab'],
+    props: [['scrap', 13.65, .7, 1.6], ['bush', 12, .6, 1.4], ['panel', 1.2, .7, 1.2], ['rockA', 3, .6, 1.4], ['pebble', 16, .6, 1.5], ['wreck', 4.6, .9, 1.1], ['barrier', 6, .9, 1.1], ['lamp', 2.4, .9, 1.1], ['container', 3, .9, 1.1], ['grass', 900, .8, 1.7], ['silo', .3, .8, 1]] },
+  { name: '붉은 돌산 협곡', g: '#b06c57', g2: '#965849', rock: '#7c3f37', top: '#5f9aa3', mid: '#afc9c0', fog: '#f0cfa9', water: '#75a9a4', mob: ['worm', 'crab', 'blob'],
+    props: [['bush', 6, .6, 1.4], ['grass', 30, .6, 1.1], ['rockA', 9, .7, 2.8], ['rockB', 9.5, .7, 2.6], ['rockC', 7, .7, 2.2], ['pebble', 28, .6, 2], ['hoodoo', 8, .8, 2.8], ['spire', 3, .7, 2], ['mesaA', .95, .8, 1.8], ['mesaB', 1.15, .8, 2], ['mesaC', .6, .7, 1.5], ['arch', .7, .8, 1.6], ['cactus', 6.5, .7, 1.7]] },
+  { name: '실패한 숲', g: '#8fab80', g2: '#a3a279', rock: '#7c7f68', top: '#85b3ad', mid: '#c6d8c7', fog: '#ebe9d0', water: '#75a9a4', mob: ['stalker', 'blob', 'stalker'],
     props: [['bush', 14.4, .7, 1.7], ['succ', 5.6, .7, 1.6], ['scrap', 2.1, .8, 1.4], ['treeA', 11.5, .7, 1.7], ['treeB', 11.5, .7, 1.7], ['treeC', 7.6, .7, 1.4], ['shroom', 12.8, .6, 2.6], ['rockA', 5.1, .6, 1.8], ['rockC', 3.4, .6, 1.6], ['grass', 2127.6, .7, 1.6], ['flower', 171.5, .7, 1.5], ['fern', 97.8, .6, 1.6], ['pebble', 7.14, .6, 1.4], ['spire', 0.51, .7, 1.4], ['panel', 0.61, .8, 1.2], ['dome', 0.12, .7, 1]] },
-  { name: '거울 호수', g: '#dac7b3', g2: '#cbb1a0', rock: '#ac8d84', top: '#91b0ce', mid: '#d1d4e1', fog: '#efdbdb', water: '#6aaaa7', mob: ['ray', 'ray', 'blob'],
+  { name: '거울 호수', g: '#cfd3c4', g2: '#b9c2b6', rock: '#8f9a9c', top: '#83b0cf', mid: '#c9dee4', fog: '#e2ebe6', water: '#6aaaa7', mob: ['ray', 'ray', 'blob'],
     props: [['bush', 9, .7, 1.4], ['pebble', 8.4, .7, 1.5], ['fern', 19.2, .6, 1.3], ['rockA', 3.4, .6, 1.8], ['rockC', 3.4, .6, 1.8], ['reed', 76.5, .7, 1.4], ['lily', 44.2, .7, 1.6], ['crystal', 5.1, .6, 2.2], ['treeA', 4.1, .7, 1.3], ['treeB', 2.5, .7, 1.2], ['grass', 549, .7, 1.4], ['flower', 57.4, .7, 1.4], ['spire', 1.19, .7, 1.8], ['arch', 0.28, .8, 1.5], ['shroom', 2.5, .6, 1.6]] },
   { name: '서리 평원', g: '#dce4ee', g2: '#c3cedf', rock: '#9596ad', top: '#7a89b2', mid: '#c1c5d8', fog: '#e4dbe5', water: '#84a3b9', mob: ['stalker', 'golem', 'blob'],
     props: [['bush', 12.6, .7, 1.5], ['scrap', 2.62, .8, 1.4], ['rockB', 2, .6, 1.8], ['snowrock', 15.3, .7, 2.6], ['ice', 10.2, .7, 2.6], ['pine', 17.9, .7, 1.7], ['crystal', 2.72, .6, 1.8], ['container', 0.68, .9, 1.1], ['mast', 1.19, .8, 1.2], ['wreck', 0.68, .9, 1.1], ['dome', 0.12, .8, 1.2], ['pebble', 7.14, .6, 1.4]] },
-  { name: '아틀라스 발사장', g: '#bd968d', g2: '#ac8581', rock: '#886367', top: '#5c6893', mid: '#b495a9', fog: '#e4ba9d', water: '#75a9a4', mob: ['crab', 'crab', 'ray'],
-    props: [['scrap', 14.7, .7, 1.8], ['bush', 12.6, .6, 1.4], ['panel', 1.8, .7, 1.3], ['wreck', .8, .9, 1.1], ['rockA', 5.1, .6, 2], ['rockC', 5.1, .6, 1.6], ['pebble', 19.63, .6, 1.8], ['container', 4.08, .9, 1.2], ['lamp', 2.38, .9, 1.1], ['silo', 1.19, .8, 1.3], ['barrier', 3.4, .9, 1.1], ['solar', 3.4, .9, 1.2], ['mast', 1.7, .8, 1.3], ['pipe', 3.06, .8, 1.3], ['ftower', 0.06, .5, .8], ['grass', 190.2, .5, 1], ['mesaA', 0.15, .7, 1.2]] },
-  { name: '가라앉은 거주지', g: '#d3ae93', g2: '#c39a86', rock: '#a67c70', top: '#8399b4', mid: '#c9c4cd', fog: '#ecd3b8', water: '#75a9a4', mob: ['worm', 'crab', 'blob'],
-    props: [['scrap', 16.8, .7, 1.7], ['bush', 12, .6, 1.4], ['container', 2.2, .9, 1.1], ['panel', 5.4, .7, 1.4], ['pipe', 2.4, .8, 1.2], ['solar', 3, .9, 1.2], ['mast', 1.3, .8, 1.1], ['wreck', .9, .9, 1.1], ['barrier', 2, .9, 1.1], ['rockA', 4, .6, 1.6], ['rockC', 4, .6, 1.6], ['pebble', 21, .6, 1.7], ['succ', 9.1, .6, 1.5], ['cactus', 3, .7, 1.3], ['grass', 132, .5, 1], ['mesaC', .14, .6, 1]] },
+  { name: '아틀라스 발사장', g: '#837788', g2: '#6c6274', rock: '#564e60', top: '#525d8c', mid: '#a98ea8', fog: '#d9ae9f', water: '#75a9a4', mob: ['crab', 'crab', 'ray'],
+    props: [['scrap', 9, .7, 1.6], ['panel', 1.4, .7, 1.3], ['rockB', 7, .8, 2.4], ['rockA', 6, .6, 2], ['spire', .9, .6, 1.3], ['pebble', 19.63, .6, 1.8], ['crystal', 3.2, .6, 1.8], ['container', 5, .9, 1.2], ['lamp', 3.2, .9, 1.1], ['silo', 1.5, .8, 1.3], ['barrier', 3.4, .9, 1.1], ['mast', 2.6, .8, 1.4], ['pipe', 3.4, .8, 1.3], ['ftower', .1, .5, .8]] },
+  { name: '가라앉은 거주지', g: '#dcc08e', g2: '#c8a675', rock: '#a57f4f', top: '#a79f86', mid: '#dcc99c', fog: '#f0d9a0', water: '#75a9a4', mob: ['worm', 'crab', 'blob'],
+    props: [['scrap', 11, .7, 1.7], ['container', 1.6, .9, 1.1], ['panel', 6, .7, 1.4], ['dome', .5, .5, 1], ['silo', .5, .7, 1], ['solar', 3.6, .9, 1.2], ['mast', 1.9, .8, 1.1], ['pebble', 14, .6, 1.5], ['rockC', 2, .6, 1.3], ['cactus', 5.5, .7, 1.4], ['succ', 6, .6, 1.5], ['grass', 30, .5, 1]] },
 ];
+// 바위와 풀을 그 지역 땅에 맞춰 물들인다 (모델의 바탕색에 곱하는 값)
+const TROCK = 'rockA rockB rockC hoodoo mesaA mesaB mesaC spire arch pebble'.split(' '), TINT = [
+  { r: [.82, 1.02, 1.08], v: [.95, .86, .9] }, { r: [1.2, 1.22, 1.32], v: [1.22, .92, 1.05] }, { r: [.88, 1.1, .92], v: [1.4, 1.02, .66] },
+  { r: [.98, .8, .74], v: [1.1, .9, .62] }, { r: [.8, 1.08, .92], v: [1, 1, 1] }, { r: [.95, 1.3, 1.42], v: [.92, 1.04, 1.1] },
+  { r: [1, 1.2, 1.4], v: [1, 1, 1] }, { r: [.58, .74, .92], v: [.8, .72, .95] }, { r: [1.12, 1.15, .82], v: [1.3, 1.08, .66] }];
+const tintOf = (n, b) => TROCK.includes(n) ? TINT[b].r : n === 'grass' || n === 'bush' || n === 'succ' || n === 'fern' ? TINT[b].v : null;
 BIOMES.forEach(b => { for (const k of ['g', 'g2', 'rock', 'top', 'mid', 'fog', 'water']) b[k + 'c'] = hx(b[k]); });
 // ── 도로망: 순환로 1 + 가로지르는 길 2 + 양 끝의 짧은 진입로 ──
 const S0 = { x: -1560, z: 1560 };
@@ -85,9 +91,9 @@ function hBiome(i, x, z, a) { // a: 도로에서 멀수록 1
   const R_ = i === 5 ? 0 : 2 + noise(x / 310 + 40, z / 310) * 8 + sstep(.05, .6, noise(x / 150 + 9, z / 150 + 4)) * 15 * a; // 도로까지 오르내리는 완만한 땅 + 들판의 언덕
   switch (i) {
     case 0: return 9 + R_ + noise(x / 95, z / 95) * 5 * a + noise(x / 34, z / 34) * 1.2 * a;
-    case 1: { const w = noise(x / 160, z / 160) * 60, r = 1 - Math.abs(Math.sin((z * .7 + x * .45 + w) / 48)); return 8.5 + R_ + (r * r * 11 + noise(x / 120, z / 120) * 5) * (.15 + .85 * a) + noise(x / 30, z / 30) * .7 * a; }
-    case 2: return 9 + R_ + noise(x / 110, z / 110) * 6 * a + noise(x / 38, z / 38) * 1.3 * a;
-    case 3: { const n = noise(x / 105 + 5, z / 105) * .7 + noise(x / 44, z / 44 + 9) * .3, t = sstep(.02, .13, n) * 15 + sstep(.24, .34, n) * 15 + sstep(.43, .52, n) * 14; return 10 + R_ + t * a * a + noise(x / 60, z / 60) * 2.5 * a; }
+    case 1: { const w = noise(x / 160, z / 160) * 60, r = 1 - Math.abs(Math.sin((z * .7 + x * .45 + w) / 48)); return 8.5 + R_ + (r * r * 16 + noise(x / 120, z / 120) * 5) * (.15 + .85 * a); }
+    case 2: return 10 + R_ * .4 + noise(x / 130, z / 130) * 2.4 * a + noise(x / 38, z / 38) * .5 * a; // 탁 트인 평지
+    case 3: { const n = noise(x / 105 + 5, z / 105) * .7 + noise(x / 44, z / 44 + 9) * .3, t = sstep(.02, .11, n) * 18 + sstep(.24, .33, n) * 18 + sstep(.43, .52, n) * 15; return 10 + R_ + t * a * a + noise(x / 60, z / 60) * 2.5 * a; }
     case 4: return 10 + R_ + noise(x / 85, z / 85) * 6.5 * (.2 + .8 * a) + noise(x / 32, z / 32) * 1.5 * a;
     case 5: { const n = noise(x / 90 + 3, z / 90 + 1) * .7 + noise(x / 36, z / 36) * .3; return -3.6 + sstep(.12, .5, n) * 8 * (.25 + .75 * a) + noise(x / 28, z / 28) * .5; }
     case 6: { const r = 1 - Math.abs(noise(x / 130, z / 130)); return 9 + R_ + r * r * r * 17 * a * a + noise(x / 60, z / 60) * 3 * a; }
@@ -195,7 +201,7 @@ void main(){vec3 d=normalize(vD);float y=d.y;vec3 c=mix(uFog,uMid,smoothstep(.0,
     if (Math.max(Math.abs(x0 + 80), Math.abs(z0 + 80)) > 2300) return small ? out : { out, cols };
     const add = (n, x, z, s, ry, y, tilt = 0, tint) => {
       const P = PROP[n]; _q.setFromEuler(_e.set(0, ry, 0)); if (tilt) { nrm(x, z, nn, 2.5); q2.setFromUnitVectors(up, nn); const id = new THREE.Quaternion(); q2.slerp(id, 1 - tilt); _q.premultiply(q2); }
-      _m.compose(_v.set(x, y, z), _q, _s.set(s, s * lerp(.88, 1.14, r()), s)); const t = tint || [lerp(.92, 1.06, r()), lerp(.92, 1.06, r()), lerp(.92, 1.06, r())];
+      _m.compose(_v.set(x, y, z), _q, _s.set(s, s * lerp(.88, 1.14, r()), s)); const t = [lerp(.92, 1.06, r()), lerp(.92, 1.06, r()), lerp(.92, 1.06, r())]; if (tint) for (let q = 0; q < 3; q++) t[q] *= tint[q];
       out.push({ n, x, z, m: _m.toArray(), c: t });
       if (SOLID[n] !== undefined) { if (!SOLID[n] || roadD(x, z) > SOLID[n]) { const c = Solid.put(Solid.prep(n), _m); c.x = x; c.z = z; cols.push(c); } return; }
       if (P.r) cols.push({ x, z, r: P.r * s, y: y + P.h * s }); if (P.legs) for (const k of [-1, 1]) cols.push({ x: x + Math.cos(ry) * 14 * s * k, z: z - Math.sin(ry) * 14 * s * k, r: 4.6 * s, y: y + 8 * s });
@@ -213,7 +219,7 @@ void main(){vec3 d=normalize(vD);float y=d.y;vec3 c=mix(uFog,uMid,smoothstep(.0,
           if (P.water === 2) { if (y > -.6) continue; } else if (P.water) { if (y > .8 || y < -1.7) continue; } else if (y < .7) { if (!(P.big && y > -4)) continue; }
           if (!P.big && !P.water && !P.sway) { nrm(x, z, nn, 1.5); if (nn.y < .82) continue; }
           if ((n === 'grass' || n === 'fern' || n === 'flower') && noise(x / 26, z / 26) < -.25) continue;
-          add(n, x, z, s, ry, P.water === 2 ? .02 : y - (P.big ? 1.2 * s : .05 * s), P.big || P.h > 2 || P.sway || P.water ? 0 : .8);
+          add(n, x, z, s, ry, P.water === 2 ? .02 : y - (P.big ? 1.2 * s : .05 * s), P.big || P.h > 2 || P.sway || P.water ? 0 : .8, tintOf(n, mix[w]));
         }
       }
     }
@@ -272,7 +278,7 @@ void main(){vec3 d=normalize(vD);float y=d.y;vec3 c=mix(uFog,uMid,smoothstep(.0,
     mixc(U.uTop, 'topc', '#232642', .92, '#666999', .5); mixc(U.uMid, 'midc', '#393f66', .9, '#c998a2', .6); mixc(U.uFog, 'fogc', '#565b85', .86, '#eab99a', .55); mixc(U.uWater, 'waterc', '#384e73', .75, '#6e8e9d', .4);
     const s3 = (o, d, du, n) => { for (const [i, q] of [[0, 'r'], [1, 'g'], [2, 'b']]) o.value[q] = lerp(o.value[q], lerp(lerp(d[i], du[i], dusk), n[i], night), k); };
     s3(U.uLight, [1.03, 1.0, .95], [1.06, .91, .81], [.56, .64, .95]); s3(U.uShade, [.62, .54, .66], [.58, .47, .62], [.31, .35, .62]); U.uNight.value = lerp(U.uNight.value, night, k);
-    const f = [640, 620, 600, 640, 480, 760, 460, 680, 640]; U.uFogD.value = lerp(U.uFogD.value, lerp(av(e => f[e]), 130, Ev.storm), k);
+    const f = [600, 680, 760, 640, 480, 760, 460, 680, 430]; U.uFogD.value = lerp(U.uFogD.value, lerp(av(e => f[e]), 130, Ev.storm), k);
     const c = this.ring.geometry.attributes.aC; const g = i => av(e => (e === 5 ? BIOMES[e].waterc : BIOMES[e].gc)[i]); if (Math.abs(c.array[0] - g(0)) + Math.abs(c.array[2] - g(2)) > .01) { for (let i = 0; i < c.count; i++) c.setXYZW(i, g(0), g(1), g(2), 0); c.needsUpdate = true; }
   },
   // 부술 수 있는 바위: 가까운 것 찾기, 부수기 (한 번 부순 것은 다시 나타나지 않는다)

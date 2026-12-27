@@ -1,4 +1,4 @@
-// audio.js : WebAudio 로 합성하는 효과음 (로봇 발소리와 오토바이만 녹음 파일: wav.js) + 앰비언트 음악
+// audio.js : WebAudio 로 합성하는 효과음 (로봇 발소리와 바이크·자동차 엔진은 녹음 파일: wav.js) + 앰비언트 음악
 const Snd = {
   on: true, init() {
     if (this.c) { this.c.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.c = new C();
@@ -13,10 +13,22 @@ const Snd = {
     this.forge(c); this.nt = c.currentTime + .5; this.bar = 0; setInterval(() => this.music(), 400);
   },
   // 로봇 발소리: 녹음 파일. 다음 발을 디디면 앞 소리의 꼬리를 짧게 줄여 겹쳐 웅웅거리지 않게 한다
-  forge(c) { const get = (k, f) => { const s = atob(WAV[k]), b = new Uint8Array(s.length); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i); c.decodeAudioData(b.buffer, f, () => { }); }; get('step', q => { this.sb = q; }); get('rev', q => { this.mr = q; }); get('loop', q => { const s = this.mo = c.createBufferSource(), g = this.mg = c.createGain(); s.buffer = q; s.loop = true; g.gain.value = 0; s.connect(g).connect(this.m); s.start(); }); },
-  // 오토바이: 타거나 부스터를 켤 때 부르릉, 달리는 동안은 속도에 따라 높아지는 엔진
-  moto(on, sp, boost) { const c = this.c; if (!c || !this.mo || !this.mr) return; const t = c.currentTime; if (on && (!this.mt || boost && !this.mb) && !(t < this.mw)) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = this.mr; s.playbackRate.value = this.mt ? 1.12 : 1; g.gain.value = .5; s.connect(g).connect(this.m); s.start(); this.ms = g; this.mw = t + 2.2; } if (!on && this.mt && this.ms) this.ms.gain.setTargetAtTime(0, t, .08);
-    this.mt = on; this.mb = boost; this.mg.gain.setTargetAtTime(on ? t < this.mw - .9 ? .08 : .13 + sp * .16 : 0, t, on ? .25 : .12); this.mo.playbackRate.setTargetAtTime(.55 + sp * .65 + (boost ? .14 : 0), t, .18); },
+  forge(c) {
+    const get = (k, f) => { const s = atob(WAV[k]), b = new Uint8Array(s.length); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i); c.decodeAudioData(b.buffer, f, () => { }); }, B = this.bf = {}; this.lp = {};
+    get('step', q => { this.sb = q; }); for (const k of ['rev', 'start', 'roar', 'fail']) get(k, q => { B[k] = q; });
+    for (const k of ['loop', 'idle']) get(k, q => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = q; s.loop = true; g.gain.value = 0; s.connect(g).connect(this.m); s.start(); this.lp[k] = { s, g }; });
+  },
+  // 녹음 엔진: 탈것마다 [시동, 주행, 부스터, 음높이, 크기]. 시동과 부스터 소리가 나는 동안 주행음은 낮춘다
+  EN: { bike: ['rev', 'loop', 'rev', 1, 1], car: ['start', 'idle', 'roar', 1.12, .9], pick: ['start', 'idle', 'roar', 1, 1], gex: ['start', 'idle', 'roar', .8, 1.15], tank: ['start', 'idle', 'roar', .7, 1.2] },
+  once(k, r, v) { const c = this.c, b = this.bf[k]; if (!b) return 0; this.hush(.06); const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = r; g.gain.value = v; s.connect(g).connect(this.m); s.start(); this.ms = g; return b.duration / r; },
+  hush(d) { if (this.ms) this.ms.gain.setTargetAtTime(0, this.c.currentTime, d); this.ms = null; },
+  // 메뉴나 지도를 연 동안에는 엔진을 멈춘다
+  still() { if (!this.c || !this.lp) return; this.hush(.05); for (const q in this.lp) this.lp[q].g.gain.setTargetAtTime(0, this.c.currentTime, .08); this.eg.gain.setTargetAtTime(0, this.c.currentTime, .1); },
+  motor(k, sp, boost, dry) {
+    const c = this.c, d = this.EN[k], t = c.currentTime; if (!d) k = null; if (k !== this.mk) { if (d) this.mw = t + this.once(d[0], d[3], .5 * d[4]) * .7; else this.hush(.08); this.mk = k; }
+    else if (d) { if (dry && !this.md && k !== 'bike' && !(t < this.mf)) { this.mf = t + 6; this.mw = t + this.once('fail', d[3], .6) * .8; } else if (boost && !this.mb && G.energy > .3 && !(t < this.mw)) this.mw = t + this.once(d[2], d[3] * (k === 'bike' ? 1.12 : 1), .5 * d[4]) * .75; }
+    this.mb = boost; this.md = dry; for (const q in this.lp) { const L = this.lp[q], on = d && d[1] === q; L.g.gain.setTargetAtTime(on ? (t < this.mw ? .07 : .13 + sp * .15) * d[4] : 0, t, on ? .25 : .12); if (on) L.s.playbackRate.setTargetAtTime((q === 'loop' ? .55 + sp * .65 : .8 + sp * .7) * d[3] + (boost ? .14 : 0), t, .18); }
+  },
   stomp(v = .8, r = 1, own) { const c = this.c; if (!c || !this.sb || v < .01) return; if (own && this.sg) this.sg.gain.setTargetAtTime(0, c.currentTime + .02, .09); const s = c.createBufferSource(), g = c.createGain(); s.buffer = this.sb; s.playbackRate.value = r * rand(.97, 1.03); g.gain.value = v; s.connect(g).connect(this.m); s.start(); if (own) this.sg = g; },
   toggle() { this.on = !this.on; if (this.m) this.m.gain.value = this.on ? .5 : 0; return this.on; },
   music() { // 느린 패드 + 드문 아르페지오
@@ -37,5 +49,5 @@ const Snd = {
   chirp() { for (let i = 0; i < 4; i++) this.tone(rand(900, 2100), .07, 'sine', .035, this.c && this.c.currentTime + i * .07, rand(.7, 1.5)); },
   door() { this.noise(.45, 500, .22, 0, 'bandpass', 1500); this.tone(90, .3, 'triangle', .12, 0, 1.6); }, lever() { this.noise(.12, 1200, .3); this.tone(150, .18, 'square', .07, 0, .5); }, power() { this.tone(55, 1.8, 'sawtooth', .12, 0, 2); this.tone(110, 1.8, 'triangle', .12, 0, 2); this.noise(1.2, 300, .2); }, alarm() { for (let i = 0; i < 4; i++) this.tone(i % 2 ? 620 : 820, .35, 'square', .06, this.c && this.c.currentTime + i * .36); }, wind(v) { if (this.wg) this.wg.gain.setTargetAtTime(v, this.c.currentTime, .4); },
   ui() { this.tone(660, .08, 'triangle', .07); },
-  engine(on, sp, boost, base = 60, moto) { if (!this.c) return; this.moto(!!(on && moto), Math.min(sp, 1.4), boost); const t = this.c.currentTime; this.eg.gain.setTargetAtTime(on && !moto ? .035 + sp * .05 : 0, t, .15); const f = base * (1 + sp * 1.1 + (boost ? .35 : 0)); this.eo.forEach(o => o.frequency.setTargetAtTime(f * o._r, t, .12)); this.ef.frequency.setTargetAtTime(260 + sp * 900, t, .15); this.wg.gain.setTargetAtTime(.04 + sp * .16, t, .3); this.wf.frequency.setTargetAtTime(340 + sp * 700, t, .3); }
+  engine(on, sp, boost, base = 60, k = null, dry) { if (!this.c) return; if (this.bf) this.motor(on ? k : null, Math.min(sp, 1.4), boost, dry); const t = this.c.currentTime; this.eg.gain.setTargetAtTime(on && !this.EN[k] ? .035 + sp * .05 : 0, t, .15); const f = base * (1 + sp * 1.1 + (boost ? .35 : 0)); this.eo.forEach(o => o.frequency.setTargetAtTime(f * o._r, t, .12)); this.ef.frequency.setTargetAtTime(260 + sp * 900, t, .15); this.wg.gain.setTargetAtTime(.04 + sp * .16, t, .3); this.wf.frequency.setTargetAtTime(340 + sp * 700, t, .3); }
 };

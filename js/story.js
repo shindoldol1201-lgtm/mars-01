@@ -39,7 +39,7 @@ const Story = {
   // 화면 위 목표 글
   obj() {
     if (this.h) return '연료봉을 협곡 밖 안전한 곳까지 옮기기'; const s = G.step; if (s === 0) return G.bb ? '호버 보드 Hover-01에 타기' : '추락선 옆 비행 기록 장치 살펴보기';
-    if (s === 2) { if (G.ch && !G.got.includes(2)) return this.cp ? '통신 칩 줍기' : '달아나는 수송차 TR-9 세우기'; if (G.fu && !G.got.includes(3)) return '정제소 문 앞의 예비 연료봉 싣기'; return this.ch === 2 ? `지구와 연락하기 · 안테나와 통신 칩 ${G.got.filter(i => i === 1 || i === 2).length} / 2` : `귀환선 부품 찾기 · ${G.got.length} / 7`; }
+    if (s === 2) { if (G.ch && !G.got.includes(2)) return this.cp ? '통신 칩 줍기' : this.mule && this.mule.go ? '수송차 TR-9를 쏴서 멈춰 세우기' : '통신 칩을 싣고 간 수송차 TR-9 따라잡기'; if (G.fu && !G.got.includes(3)) return '정제소 문 앞의 예비 연료봉 싣기'; return this.ch === 2 ? `지구와 연락하기 · 안테나와 통신 칩 ${G.got.filter(i => i === 1 || i === 2).length} / 2` : `귀환선 부품 찾기 · ${G.got.length} / 7`; }
     if (s === 6 && G.end === 'c') return '귀환선에 기록 싣기'; return null;
   },
   // 화면에 가리킬 곳
@@ -104,8 +104,13 @@ const Story = {
     if (Math.hypot(this.safe.x - P.pos.x, this.safe.z - P.pos.z) < 16) { const p = Math.round(h.s * 100); this.h = null; G.fu = 0; $('ring').classList.remove('on'); $('ring').querySelector('span').textContent = '송출 중'; finish(3); G.say('RATTY-11', p > 70 ? '안정도 ' + p + '퍼센트. 화물 운전사로 취직하셔도 되겠어요.' : '터지지 않은 게 기적이에요. 다음에는 살살요.'); }
   },
   // ── 칩을 싣고 달아나는 수송차 ──
+  // 쫓는 동안 남은 내구도를 위에 보여 주고, 할 일이 바뀔 때마다 한 줄로 알려 준다
+  chaseUI(e) {
+    const r = $('ring'), on = !this.h && !!e && e.go && e.pos.distanceTo(P.pos) < 260; if (on !== !!this.cu) { this.cu = on; if (!this.h) { r.classList.toggle('on', on); r.querySelector('span').textContent = on ? '수송차 내구도' : '송출 중'; } objText(); } if (!e) return; if (on) r.style.setProperty('--p', Math.max(0, e.hp / e.max));
+    const s = !e.go ? 0 : !P.v ? 1 : 2; if (s && s !== this.cs && !G.talk) { this.cs = s; toast(s === 1 ? '탈것을 타고 쫓아가세요. 걸어서는 따라잡기 어렵습니다' : `뒤에서 따라가며 ${I.touch ? '발사 버튼으로' : '왼쪽 클릭으로'} 수송차를 쏘세요`, 5); }
+  },
   chase(dt) {
-    let e = this.mule; if (e && (e.dead || e.hp <= 0)) e = this.mule = null; if (!G.ch || G.got.includes(2) || this.cp) return; const q = RP[this.mr], d = Math.hypot(q.x - P.pos.x, q.z - P.pos.z);
+    let e = this.mule; if (e && (e.dead || e.hp <= 0)) e = this.mule = null; if (this.cu || e) this.chaseUI(G.got.includes(2) || this.cp ? null : e); if (!G.ch || G.got.includes(2) || this.cp) return; const q = RP[this.mr], d = Math.hypot(q.x - P.pos.x, q.z - P.pos.z);
     if (!e && d < 300 && !P.dead) { e = this.mule = spawn('mule', q.x, q.z, { tag: 'mule' }); e.r = this.mr; e.yaw = q.ry; e.hp = this.mh ?? e.max; } else if (e && e.pos.distanceTo(P.pos) > 390) { this.mr = e.r; this.mh = Math.min(e.max, e.hp + 250); killE(e, E.indexOf(e)); this.mule = null; }
     for (let i = this.mines.length - 1; i >= 0; i--) { const m = this.mines[i]; m.t += dt; if (Math.random() < dt * 8) FX.add('b', m.x, m.y + .9, m.z, 0, .4, 0, .16, .25, '#ff6a4a', { grow: .2 }); const n = Math.hypot(m.x - P.pos.x, m.z - P.pos.z) < 3.2 + (P.v ? P.v.d.r : 0) && Math.abs(P.pos.y - m.y) < 3; let hit = m.t > 14 || m.t > .6 && n; for (const s of G.shots) if (!s.en && Math.hypot(s.p.x - m.x, s.p.y - m.y, s.p.z - m.z) < 2.2) hit = 1; if (hit) { FX.boom(_sv.set(m.x, m.y + .6, m.z), 1.3); if (n) hurtP(16, _sv); Snd.boom(.5); G.scene.remove(m.g); this.mines.splice(i, 1); } }
   },
@@ -138,9 +143,9 @@ const Story = {
   }
 };
 // 수송차 TR-9: 순환로를 달리며 뒤로 폭발하는 통을 떨어뜨린다
-EDEF.mule = { name: '수송차 TR-9', hp: 2400, r: 2.5, h: 2, sp: 30, dmg: 12, sc: [1, 1] };
+EDEF.mule = { name: '수송차 TR-9', hp: 1800, r: 2.5, h: 2, sp: 30, dmg: 12, sc: [1, 1] };
 Mob.mule = (e, dt, on, dist) => {
-  if (!e.go && (dist < 120 || e.hp < e.max)) { e.go = 1; e.dir = Math.sin(RP[e.r].ry) * (e.pos.x - P.pos.x) + Math.cos(RP[e.r].ry) * (e.pos.z - P.pos.z) > 0 ? 1 : -1; G.say('수송차 TR-9', '배송 지연 불가! 배송 지연 불가!'); G.say('RATTY-11', '달아나요! 떨어뜨리는 통은 피하거나 쏴서 터뜨려요.'); Snd.alarm(); } if (e.dir) { const q = RP[e.r]; if (Math.hypot(q.x - e.pos.x, q.z - e.pos.z) < 8) Mach.next(e); }
+  if (!e.go && (dist < 120 || e.hp < e.max)) { e.go = 1; e.dir = Math.sin(RP[e.r].ry) * (e.pos.x - P.pos.x) + Math.cos(RP[e.r].ry) * (e.pos.z - P.pos.z) > 0 ? 1 : -1; G.say('수송차 TR-9', '배송 지연 불가! 배송 지연 불가!'); G.say('RATTY-11', '저 수송차예요! 쫓아가면서 쏴요. 멈추면 통신 칩을 떨어뜨릴 거예요.'); G.say('RATTY-11', '뒤로 굴리는 통은 터져요. 피하거나 멀리서 쏴서 터뜨려요.'); Snd.alarm(); } if (e.dir) { const q = RP[e.r]; if (Math.hypot(q.x - e.pos.x, q.z - e.pos.z) < 8) Mach.next(e); }
   e.gt = (e.gt || 0) + (e.go && dist < 110 ? dt : 0); const q = RP[e.r], my = P.v ? P.v.d.speed : 8, tire = 1 - .4 * clamp((e.gt - 25) / 60, 0, 1), want = !e.go ? 0 : my * (dist < 30 ? 1.06 : dist < 60 ? .9 : dist < 130 ? .62 : .3) * tire * (.72 + .28 * e.hp / e.max); e.sp = damp(e.sp || 0, want, 1.8, dt); if (e.go) e.yaw += clamp(angDiff(Math.atan2(q.x - e.pos.x, q.z - e.pos.z), e.yaw) * 3, -1.7, 1.7) * dt;
   e.vel.set(Math.sin(e.yaw) * e.sp, 0, Math.cos(e.yaw) * e.sp); e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt; e.pos.y = damp(e.pos.y, gY(e.pos.x, e.pos.z) + .4, 9, dt); const a = gY(e.pos.x + Math.sin(e.yaw) * 4, e.pos.z + Math.cos(e.yaw) * 4), b = gY(e.pos.x - Math.sin(e.yaw) * 4, e.pos.z - Math.cos(e.yaw) * 4); e.g.rotation.order = 'YXZ'; e.g.rotation.x = damp(e.g.rotation.x, -Math.atan2(a - b, 8), 6, dt); if (e.sp > 6 && Math.random() < dt * 30) FX.dust(e.pos.x - Math.sin(e.yaw) * 4.5, e.pos.y, e.pos.z - Math.cos(e.yaw) * 4.5, G.dustC(), 1, 3, .6);
   if (e.go && dist < 95 && (e.mt = (e.mt ?? 2) - dt) < 0) { e.mt = e.hp < e.max * .5 ? 1.7 : 2.6; Story.lay(e); } if (e.hp < e.max * .5) { if (Math.random() < dt * 14) FX.add('a', e.pos.x, e.pos.y + 3.4, e.pos.z, 0, 2.6, 0, .7, 1.8, '#5b4f5a', { grow: 2.6 }); if (!e.w1) { e.w1 = 1; G.say('수송차 TR-9', '호위 요청! 호위 요청!'); for (const s of [-1, 1]) spawn('ray', e.pos.x + s * 14, e.pos.z + 6, { aggro: 40 }); } }

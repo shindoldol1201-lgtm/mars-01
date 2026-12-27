@@ -121,3 +121,4 @@ body:not(.robo) #fgt{opacity:0!important}
 /* 탈것을 타면 속도를 보여 준다. 휴대폰에서는 작은 지도 바로 아래 */
 .touch #spd{display:block;left:max(12px,env(safe-area-inset-left));right:auto;top:calc(max(12px,env(safe-area-inset-top)) + 104px);bottom:auto;width:104px;text-align:center;font-size:14px}.touch #spd b{font-size:26px}.touch #ttips{top:164px}@media(max-aspect-ratio:1/1){.touch #ttips{top:200px}}
 @media(max-aspect-ratio:1/1){.touch #sub{top:calc(156px + env(safe-area-inset-top))}}
+body:has(#ring.on) #banner{top:max(19%,118px)}

@@ -239,7 +239,7 @@ const Note = {
 
 // ══ 모두 묶기 ══
 const Side = {
-  sel: -1, KEYS: ['tw', 'rc', 'wb', 'ws', 'ns', 'ar', 'ph', 'up', 'ub'],
+  sel: -1, KEYS: ['tw', 'rc', 'wb', 'ws', 'ns', 'ar', 'ph', 'up', 'ub', 'bs'],
   init(sc) { Relay.init(sc); Logs.init(sc); const n = World.statics.length; Race.init(sc); Bounty.init(sc); Nest.init(sc); Arena.init(sc); for (const q of World.statics.slice(n)) q.co = 1; applyUp(); this.xt = [...RACES.map(r => r.g), ...WANTED.map(w => w.g), ...Arena.F, ...Nest.l.map(n => n.g)]; },
   busy: () => !!(Race.on || Arena.on), quiet: () => !!(Race.on || Arena.on),
   update(dt) {

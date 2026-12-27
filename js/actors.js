@@ -195,7 +195,7 @@ function driveHeli(v, dt, inp) {
   const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), mx = low && !mv ? 0 : d.speed * (bo ? 1.45 : 1) * thr, k = 1 - Math.exp(-(low && !thr ? 6 : thr ? d.acc * (bo ? 1.5 : 1) : .9) * dt), grip = 1 - Math.exp(-(low ? 6 : 2) * dt), fw = v.vel.x * fx + v.vel.z * fz, sd = v.vel.x * fz - v.vel.z * fx, nf = lerp(fw, mx, k), ns = lerp(sd, 0, grip);
   v.vel.x = fx * nf + fz * ns; v.vel.z = fz * nf - fx * ns; v.sp = Math.hypot(v.vel.x, v.vel.z);
   let gh = g0; for (const t of [.5, 1.1, 1.8]) gh = Math.max(gh, gY(v.pos.x + v.vel.x * t, v.pos.z + v.vel.z * t)); // 앞쪽 땅까지 살핀다
-  const h = v.pos.y - gh, top = Story.h ? 7 : FLY_TOP, y0 = v.pos.y; let vy = !fl ? -2 : up ? 13 : v.land ? -clamp((v.pos.y - g0) * .8, 1.6, 9) : dn ? -clamp((v.pos.y - g0) * 1.4, 2, 12) : 0; if (fl && !v.land && !dn && (mv || !low && v.sp > 4)) vy = Math.max(vy, clamp((6 - h) * 1.8, 0, 16)); vy = Math.min(vy, (g0 + top - v.pos.y) * 1.4); if (vy < -14) vy = -14;
+  const h = v.pos.y - gh, top = Story.h ? 7 : G.boss ? 34 : FLY_TOP, y0 = v.pos.y; let vy = !fl ? -2 : up ? 13 : v.land ? -clamp((v.pos.y - g0) * .8, 1.6, 9) : dn ? -clamp((v.pos.y - g0) * 1.4, 2, 12) : 0; if (fl && !v.land && !dn && (mv || !low && v.sp > 4)) vy = Math.max(vy, clamp((6 - h) * 1.8, 0, 16)); vy = Math.min(vy, (g0 + top - v.pos.y) * 1.4); if (vy < -14) vy = -14;
   v.vel.y = damp(v.vel.y, vy, vy > v.vel.y ? 3 : 2.6, dt); const wy = v.vel.y; v.vel.y = 0; moveSolid(v, dt); v.vel.y = wy; v.pos.y += wy * dt;
   const mn = Math.max(gY(v.pos.x, v.pos.z), Solid.floor(v.pos.x, y0 + .3, v.pos.z, 0)) + d.hover; if (v.pos.y < mn) { if (wy < -7) { G.shake = Math.max(G.shake, .2); Snd.hit(); } v.pos.y = mn; if (v.vel.y < 0) v.vel.y = 0; }
   v.air = v.pos.y - mn; if (v.air < .3 && !(v.sp > 3) && H(v.pos.x, v.pos.z) >= 0) nrm(v.pos.x, v.pos.z, _u, d.r); else _u.copy(UP); v.n.lerp(_u, 1 - Math.exp(-5 * dt)).normalize();
@@ -259,11 +259,11 @@ function placeVehicle(v, dt) {
 const EDEF = {
   blob: { name: '젤로', hp: 60, r: 1.05, h: 1, sp: 7, dmg: 11, sc: [.7, 1.3] }, crab: { name: '크래블', hp: 48, r: 1.1, h: 1, sp: 8, dmg: 8, sc: [.9, 1.15] }, worm: { name: '사구벌레', hp: 170, r: 1.6, h: 0, sp: 12, dmg: 20, sc: [.9, 1.3] },
   stalker: { name: '스토커', hp: 90, r: 1.2, h: 1.4, sp: 15, dmg: 15, sc: [.9, 1.15] }, ray: { name: '스카이레이', hp: 52, r: 1.5, h: 0, sp: 13, dmg: 9, sc: [1, 1.7] }, golem: { name: '서리 거인', hp: 420, r: 2.4, h: 2.8, sp: 4.5, dmg: 24, sc: [.85, 1.1] },
-  boss: { name: 'TERRA-0', hp: 2400, r: 3, h: 0, sp: 9, dmg: 14, sc: [1.25, 1.25] }, node: { name: '오염 노드', hp: 110, r: 1.3, h: 1.5, sp: 0, dmg: 0, sc: [1.3, 1.3] },
+  boss: { name: 'Terr-0', hp: 5200, r: 3, h: 0, sp: 9, dmg: 14, sc: [3, 3] }, node: { name: '오염 노드', hp: 110, r: 1.3, h: 1.5, sp: 0, dmg: 0, sc: [1.3, 1.3] },
 };
 const E = [];
 function spawn(n, x, z, o = {}) {
-  const m = Kin.fit(n, x, z, o), k = EDEF[m].base || m, d = m === n ? EDEF[m] : Kin.even(EDEF[m], EDEF[n]), mat = cloneMat(), g = k === 'worm' ? new THREE.Group() : M(m === 'mule' ? 'truck' : m, mat), s = (o.sc || rand(d.sc[0], d.sc[1])) * (d.shr || 1), e = { k, n: m, d, g, mat, s, pos: new V3(x, gY(x, z), z), vel: new V3(), yaw: rand(TAU), hp: d.hp * (o.hp || 1) * df('hp'), max: d.hp * (o.hp || 1) * df('hp'), t: rand(9), st: 'idle', cd: rand(.6, 2), aggro: o.aggro || 0, tag: o.tag, fl: 0, c: new V3() };
+  const m = Kin.fit(n, x, z, o), k = EDEF[m].base || m, d = m === n ? EDEF[m] : Kin.even(EDEF[m], EDEF[n]), mat = cloneMat(), g = k === 'worm' ? new THREE.Group() : M(m === 'mule' ? 'truck' : m === 'memo' ? 'moni' : m, mat), s = (o.sc || rand(d.sc[0], d.sc[1])) * (d.shr || 1), e = { k, n: m, d, g, mat, s, pos: new V3(x, gY(x, z), z), vel: new V3(), yaw: rand(TAU), hp: d.hp * (o.hp || 1) * df('hp'), max: d.hp * (o.hp || 1) * df('hp'), t: rand(9), st: 'idle', cd: rand(.6, 2), aggro: o.aggro || 0, tag: o.tag, fl: 0, c: new V3() };
   if (Net.on && o.tag !== 'net' && o.tag !== 'big' && !IN) { const n = Net.hard('hp'); e.hp *= n; e.max *= n; e.d = { ...d, dmg: d.dmg * Net.hard('dmg') }; }
   if (k === 'crab') { e.legs = []; g.remove(g.p.leg); for (let i = 0; i < 6; i++) { const l = mesh(GEO[m + '.leg'], mat), sd = i < 3 ? 1 : -1, w = new THREE.Group(); w.position.set(sd * .6, .85, (i % 3 - 1) * .42); w.rotation.y = (sd > 0 ? 0 : Math.PI) + (i % 3 - 1) * -.45 * sd; w.add(l); g.add(w); e.legs.push([w, l, i]); } }
   if (k === 'worm') { e.segs = []; const hd = mesh(GEO['worm.head'], mat); g.add(hd); e.head = hd; for (let i = 0; i < 8; i++) { const m = mesh(GEO['worm.seg'], mat); m.scale.setScalar(1 - i * .085); g.add(m); e.segs.push(m); } e.tr = []; e.st = 'dig'; e.pos.y -= 5; }
@@ -271,10 +271,11 @@ function spawn(n, x, z, o = {}) {
   if (k === 'golem') for (const q of ['armL', 'armR']) reparent(g, q, 'body'); if (k === 'ray') for (const q of ['wingL', 'wingR']) reparent(g, q, 'body');
   if (Mob.make[k]) Mob.make[k](e); if (e.sh && d.shr) e.sh = d.hp; if (k === 'ray') { e.pos.y += IN ? 3 : 7; e.ang = rand(TAU); } if (k === 'boss') e.pos.y += 9; if (k !== 'worm') g.scale.setScalar(s); g.position.copy(e.pos); e.c.set(e.pos.x, e.pos.y + d.h * s, e.pos.z); G.scene.add(g); E.push(e); return e;
 }
-function killE(e, i) { G.scene.remove(e.g); E.splice(i, 1); e.mat.dispose(); e.dead = true; }
+function killE(e, i) { G.scene.remove(e.g); if (e.ex) for (const m of e.ex) m.removeFromParent(); E.splice(i, 1); e.mat.dispose(); e.dead = true; }
 function hurtE(e, dmg, at) {
   if (e.net) return Net.hit(e, dmg, at); if (Net.on) Net.tally(e, dmg);
-  if (e.hp <= 0 || (e.k === 'boss' && e.shield)) { if (e.shield) { Snd.tone(900, .1, 'sine', .05); } return; }
+  if (e.hp <= 0 || ((e.k === 'boss' || e.k === 'giant') && e.shield)) { if (e.shield) { Snd.tone(900, .1, 'sine', .05); } return; }
+  if (e.k === 'giant') { dmg *= e.weak || 1; if (e.hp - dmg <= 0) return Boss.fall(e); }
   e.hp -= dmg; e.fl = 1; e.aggro = 12; G.tgt = e; G.tgtT = 2.5; Snd.hit();
   if (e.k === 'boss' && e.hp < e.max * .06) { e.hp = e.max * .06; Story.yield_(e); return; }
   if (e.hp <= 0) { FX.boom(e.c, e.s * (e.k === 'golem' ? 2 : e.k === 'boss' ? 4 : 1.1), e.k === 'boss'); Snd.boom(e.k === 'boss' ? 1.4 : .8); G.kills++; const c = { blob: '#c9869a', stalker: '#8b6aa5', ray: '#6f96b8', golem: '#c8d8ea', worm: '#c08a66', pip: '#4f9c96', shell: '#8a5a6a', lurk: '#9c5a72' }[e.k], c1 = e.d.col || c; if (c1) for (let q = 0; q < 14; q++) FX.add('a', e.c.x, e.c.y, e.c.z, rand(-6, 6), rand(2, 9), rand(-6, 6), rand(.12, .34) * e.s, rand(.6, 1.2), c1, { g: 16, grow: .5, drag: .6 }); G.onKill(e); }
@@ -321,8 +322,9 @@ function mobTick(e, i, dt) {
     if (P.v && P.v.sp > 15 && dist < d.r * e.s + P.v.d.r && Math.abs(e.c.y - P.v.pos.y - 1) < 2.5 && !(e.ram > 0) && e.k !== 'boss' && !(Fight.on() && Fight.lock())) { e.ram = .8; hurtE(e, P.v.sp * (VDEF[P.v.k].armor < .7 ? 3 : 1.5)); G.shake = Math.max(G.shake, .3); P.v.vel.multiplyScalar(VDEF[P.v.k].armor < .7 ? .9 : .7); } e.ram = (e.ram || 0) - dt;
 }
 function bossAI(e, dt, on, dist) {
+  if (Boss.terr(e, dt, on, dist)) return;
   const p = e.g.p, S = Story.arena ||= { x: CR.x, z: CR.z, y: CR.f }, ph = e.hp / e.max, a = e.t * .22; p.ring0.rotation.y += dt * (.5 + (1 - ph)); p.ring0.rotation.x = Math.sin(e.t * .4) * .3; p.ring1.rotation.x += dt * (.7 + (1 - ph)); p.ring1.rotation.y = Math.cos(e.t * .3) * .4;
-  let tx = S.x + Math.sin(a) * 25, tz = S.z + Math.cos(a) * 25, ty = S.y + 10 + Math.sin(e.t * .7) * 2.4; if (e.calm) { const k = G.talk && dist < 80 ? 1 : 0, l = Math.hypot(P.pos.x - S.x, P.pos.z - S.z) || 1, r = Math.max(l - 15, 0); tx = S.x + (P.pos.x - S.x) / l * r * k; tz = S.z + (P.pos.z - S.z) / l * r * k; ty = S.y + (k ? 8 : 17) + Math.sin(e.t * .7); } e.pos.x = damp(e.pos.x, tx, .9, dt); e.pos.z = damp(e.pos.z, tz, .9, dt); e.pos.y = damp(e.pos.y, ty, 1.4, dt); faceE(e, dt, P.pos.x, P.pos.z, 3);
+  let tx = S.x + Math.sin(a) * 20, tz = S.z + Math.cos(a) * 20, ty = S.y + 17 + Math.sin(e.t * .7) * 2.4; if (e.calm) { const k = G.talk && dist < 80 ? 1 : 0, l = Math.hypot(P.pos.x - S.x, P.pos.z - S.z) || 1, r = Math.max(l - 27, 0); tx = S.x + (P.pos.x - S.x) / l * r * k; tz = S.z + (P.pos.z - S.z) / l * r * k; ty = S.y + (k ? 15 : 21) + Math.sin(e.t * .7); } e.pos.x = damp(e.pos.x, tx, .9, dt); e.pos.z = damp(e.pos.z, tz, .9, dt); e.pos.y = damp(e.pos.y, ty, 1.4, dt); faceE(e, dt, P.pos.x, P.pos.z, 3);
   if (!on || e.calm) return; e.pt = (e.pt || 0) + dt; e.sub = (e.sub || 0) - dt; const mode = Math.floor(e.pt / 7) % 3, D_ = e.d.dmg * (P.v ? .85 : .62);
   if (e.sub < 0 && dist < 130) {
     if (mode === 0) { e.sub = ph < .5 ? .42 : .62; eshot(e.c, 30, D_, '#e0705c', .32); Snd.shot('blast'); }
@@ -330,7 +332,7 @@ function bossAI(e, dt, on, dist) {
     else { e.sub = 2.4; for (let k = 0; k < (ph < .5 ? 4 : 3); k++) { const q = eshot(e.c, 15, D_, '#c9869a', .45); q.v.x += rand(-9, 9); q.v.y += rand(4, 9); q.v.z += rand(-9, 9); q.home = 1.5; q.life = 5; } Snd.tone(300, .5, 'sawtooth', .07, 0, .4); }
   }
   if (ph < .66 && !e.w1) { e.w1 = 1; for (let k = 0; k < 3; k++) spawn('crab', e.pos.x + rand(-12, 12), e.pos.z + rand(-12, 12), { aggro: 30 }); G.say('RATTY-11', '정비 드론을 불러들이고 있어요!'); }
-  if (ph < .33 && !e.w2) { e.w2 = 1; for (let k = 0; k < 3; k++) spawn('ray', e.pos.x + rand(-12, 12), e.pos.z + rand(-12, 12), { aggro: 30 }); G.say('TERRA-0', '……행성은…… 스스로를…… 고치고 있다……'); }
+  if (ph < .33 && !e.w2) { e.w2 = 1; for (let k = 0; k < 3; k++) spawn('ray', e.pos.x + rand(-12, 12), e.pos.z + rand(-12, 12), { aggro: 30 }); G.say('Terr-0', '……행성은…… 스스로를…… 고치고 있다……'); }
 }
 // ── 발사체 ──
 function mkShot(from, v, o) { return { p: from.clone(), v, life: 3, t: 0, r: .14, dmg: 10, spl: 0, col: '#f3c777', ...o }; }
@@ -344,9 +346,9 @@ function updateShots(dt) {
     for (let k = 0; k < n && !hit; k++) {
       if (IN) { _is.copy(s.p); _it.copy(s.p).addScaledVector(s.v, h); const c = IN.clip(_is, _it, .04, true, .12); s.p.lerpVectors(_is, _it, c); if (c < 1) { hit = 1; if (!s.en) for (const e of IN.edges.values()) if (e.t === 'i' && e.p && Math.hypot(e.p.x - s.p.x, e.p.z - s.p.z) < 2 && Math.abs(e.p.y + 1.5 - s.p.y) < 2.6) { e.hp -= s.dmg; if (e.hp <= 0) IN.melt(e); else Snd.tone(1400, .08, 'triangle', .08); } break; } } else { s.p.addScaledVector(s.v, h); if (s.p.y < gY(s.p.x, s.p.z)) { hit = 1; break; } if (Solid.inside(s.p)) { hit = 1; break; } }
       if (s.en) { if (Net.on && Net.stop(s)) { hit = 1; break; } if (!P.dead && Math.hypot(P.pos.x - s.p.x, (P.pos.y + 1 - s.p.y) * .8, P.pos.z - s.p.z) < s.r + (P.v ? P.v.d.r : .6)) { if (Fight.reflect(s)) break; hurtP(s.dmg, s.p); hit = 1; } }
-      else for (const e of E) if (e.hp > 0) { const R_ = e.d.r * e.s + s.r; if (Math.abs(s.p.x - e.c.x) < R_ + 8 && Math.abs(s.p.z - e.c.z) < R_ + 8) { let near = s.p.distanceTo(e.c) < R_; if (!near && e.segs) for (const m of e.segs) if (m.visible && s.p.distanceTo(m.position) < 1.5 * m.scale.x) { near = true; break; } if (near) { if (!s.gh) hurtE(e, s.dmg * gunM(e, s.dmg, s.p), s.p); s.hitE = e; hit = 1; break; } } }
+      else for (const e of E) if (e.hs) { if (e.hp > 0 && Boss.inside(e, s.p, s.r)) { hurtE(e, s.dmg, s.p); s.hitE = e; hit = 1; break; } } else if (e.hp > 0) { const R_ = e.d.r * e.s + s.r; if (Math.abs(s.p.x - e.c.x) < R_ + 8 && Math.abs(s.p.z - e.c.z) < R_ + 8) { let near = !e.hs && s.p.distanceTo(e.c) < R_; if (!near && e.segs) for (const m of e.segs) if (m.visible && s.p.distanceTo(m.position) < 1.5 * m.scale.x) { near = true; break; } if (near) { if (!s.gh) hurtE(e, s.dmg * gunM(e, s.dmg, s.p), s.p); s.hitE = e; hit = 1; break; } } }
     }
-    if (hit) { if (s.spl) { FX.boom(s.p, s.spl * .3); Snd.boom(.35 + s.spl * .05); G.shake = Math.max(G.shake, clamp(.05 * s.spl * (1 - s.p.distanceTo(P.pos) / 60), 0, .5)); if (!s.en && !s.gh) for (const e of [...E]) if (e !== s.hitE && e.hp > 0) { const d = e.c.distanceTo(s.p) - e.d.r * e.s; if (d < s.spl) hurtE(e, s.dmg * gunM(e, s.dmg * .5) * (1 - .6 * Math.max(0, d) / s.spl), s.p); } if (s.p.y < gY(s.p.x, s.p.z) + 1) FX.dust(s.p.x, gY(s.p.x, s.p.z), s.p.z, G.dustC(), 6, 5, .5); } else if (hit === 1) { FX.spark(s.p, 6, s.col, 6); } S.splice(i, 1); continue; }
+    if (hit) { if (s.spl) { FX.boom(s.p, s.spl * .3); Snd.boom(.35 + s.spl * .05); G.shake = Math.max(G.shake, clamp(.05 * s.spl * (1 - s.p.distanceTo(P.pos) / 60), 0, .5)); if (!s.en && !s.gh) for (const e of [...E]) if (e !== s.hitE && e.hp > 0) { const d = e.hs ? Boss.gap(e, s.p) : e.c.distanceTo(s.p) - e.d.r * e.s; if (d < s.spl) hurtE(e, s.dmg * gunM(e, s.dmg * .5) * (1 - .6 * Math.max(0, d) / s.spl), s.p); } if (s.p.y < gY(s.p.x, s.p.z) + 1) FX.dust(s.p.x, gY(s.p.x, s.p.z), s.p.z, G.dustC(), 6, 5, .5); } else if (hit === 1) { FX.spark(s.p, 6, s.col, 6); } S.splice(i, 1); continue; }
     FX.add('b', s.p.x, s.p.y, s.p.z, 0, 0, 0, s.r * 1.15, .07, s.col, { grow: .9 }); if (s.spl && !s.g || s.home) { if (Math.random() < dt * 60) FX.add('a', s.p.x, s.p.y, s.p.z, rand(-.5, .5), rand(-.2, .6), rand(-.5, .5), s.r * 1.2, .55, '#d9c9b8', { grow: 2 }); } else if (Math.random() < dt * 60) FX.add('b', s.p.x - s.v.x * .012, s.p.y - s.v.y * .012, s.p.z - s.v.z * .012, 0, 0, 0, s.r * .8, .12, s.col, { grow: .2 });
   }
 }

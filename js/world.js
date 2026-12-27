@@ -69,6 +69,8 @@ const SITES = [
 SITES.forEach(t => { const n = nearRoad(t.x, t.z); t.r = t.r || 42; t.yaw = Math.atan2(n.x - t.x, n.z - t.z); });
 // 부품이 없는 시설: 조립동(발사대 옆), 기록 보관소(가라앉은 거주지)
 const FSITE = [{ x: 1660, z: -1660, r: 40, yaw: Math.atan2(-120, 125) }, { x: 1590, z: 1590, r: 40, yaw: 0 }]; { const t = FSITE[1], n = nearRoad(t.x, t.z); t.yaw = Math.atan2(n.x - t.x, n.z - t.z); }
+// 보스 싸움터: 길에서 떨어진 넓은 평지. 순서는 보스 번호 (고속도로와 발사장은 따로 정한다)
+const BARS = { cret: { x: -1525, z: 1025 }, skole: { x: -475, z: 750 }, memo: { x: 875, z: 925 }, drag: { x: -825, z: 300 }, tex: { x: 425, z: -425 }, snoex: { x: -1725, z: -1525 }, manta: { x: -475, z: -1550, y: -.3 } }, BR = 125, BL = Object.values(BARS);
 const NOFLAT = [{ x: S0.x + 14, z: S0.z + 12, r: 14 }];
 // 지역마다 하나씩 서 있는 거대 대기 처리탑: [x, z, 크기]. 어디서나 보이는 길잡이
 const TOWERS = [[-1010, 1610, 1.5], [350, 960, 1.35], [960, 330, 1.7], [-330, 330, 1.5], [-960, -330, 1.4], [420, -1010, 1.8], [-1010, -1610, 1.6], [1060, -1610, 1.9], [1660, 1010, 1.3]];
@@ -76,7 +78,7 @@ const TOWERS = [[-1010, 1610, 1.5], [350, 960, 1.35], [960, 330, 1.7], [-330, 33
 const FIX = [];
 RP.forEach(p => { if (p.k === 0 && p.x > 1100 && Math.abs(p.z) < 640 && p.i % 4 === 0 && noise(p.i * .37, 9) > -.55) { const s = -1, x = p.x + Math.cos(p.ry) * 38 * s, z = p.z - Math.sin(p.ry) * 38 * s; if (SITES.every(t => Math.hypot(t.x - x, t.z - z) > 42) && roadD(x, z) > 20) FIX.push({ n: 'bridge', x, z, s: 1, ry: p.ry, dy: -.4 }); } });
 { const r = rng(42); for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const x = 1590 + i * 47 + (r() - .5) * 14, z = 1590 + j * 47 + (r() - .5) * 14, k = r(); if (Math.hypot(i, j) > 3.7 || Math.hypot(x - 1590, z - 1590) < 58) continue; if (k < .62) FIX.push({ n: 'dome', x, z, s: lerp(.55, 1.25, r()), ry: r() * TAU, dy: -lerp(.6, 4.6, r()) }); else if (k < .8) FIX.push({ n: 'silo', x, z, s: lerp(.7, 1.1, r()), ry: r() * TAU, dy: -lerp(.5, 4, r()) }); else for (const q of [-4, 3]) FIX.push({ n: 'container', x: x + q, z: z + q * .6, s: 1, ry: r() * TAU, dy: -r() }); FIX.push({ n: 'lamp', x: x + 21, z: z + 20, s: 1, ry: r() * TAU, dy: -.4 }); } }
-{ const r = rng(77), K_ = ['shroom', 'fern', 'crystal', 'flower', 'treeC', 'flower', 'fern', 'shroom', 'treeB', 'fern']; for (let i = 0; i < 110; i++) { const a = i * 2.4, d = 20 + 34 * Math.sqrt((i + .5) / 110), n = K_[i % 10]; if (n[0] === 't' && d < 44) continue; FIX.push({ n, x: 960 + Math.sin(a) * d, z: -860 + Math.cos(a) * d, s: n === 'shroom' ? .6 + r() * 1.5 : n === 'crystal' ? .5 + r() * .9 : .8 + r() * .9, ry: r() * TAU, dy: -.08 }); } }
+{ const r = rng(77), K_ = ['shroom', 'fern', 'crystal', 'flower', 'treeC', 'flower', 'fern', 'shroom', 'treeB', 'fern']; for (let i = 0; i < 110; i++) { const a = i * 2.4, d = 20 + 34 * Math.sqrt((i + .5) / 110), n = K_[i % 10]; if (n[0] === 't') continue; FIX.push({ n, x: 960 + Math.sin(a) * d, z: -860 + Math.cos(a) * d, s: n === 'shroom' ? .5 + r() * .7 : n === 'crystal' ? .5 + r() * .9 : .8 + r() * .9, ry: r() * TAU, dy: -.08 }); } }
 const FCH = {}; for (const f of FIX) (FCH[Math.floor(f.x / CH) + ',' + Math.floor(f.z / CH)] ||= []).push(f);
 
 // 지역 혼합: 경계 90m 에서 이웃과 섞인다. 모서리에서는 최대 4개
@@ -109,12 +111,14 @@ function H0(x, z) {
 const AREN = { x: -1530, z: -400, r: 30 }; // 고철 투기장 터
 NOFLAT.push(...FSITE, AREN); SITES.forEach(t => { if (t.y === undefined) t.y = Math.max(3, H0(t.x, t.z)); });
 NOFLAT.forEach(t => t.y = H0(t.x, t.z)); const FLATS = [...SITES, ...NOFLAT];
+for (const t of BL) if (t.y === undefined) { let s = 0; for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, r = i & 1 ? 60 : 130; s += H0(t.x + Math.sin(a) * r, t.z + Math.cos(a) * r); } t.y = Math.max(3, s / 24 - 2); }
 // 코어가 폭발한 자리: 둥글게 패인 분화구 (f 는 바닥 높이)
 const CR = { x: 960, z: -860, s: 1.25 }; CR.y = Math.max(19, H0(CR.x, CR.z)); CR.f = CR.y - 13;
 function H(x, z) {
   if (IN) return IN.h(x, z);
   let h = H0(x, z);
   for (const t of FLATS) { const dz = z - t.z; if (dz > 80 || dz < -80) continue; const dx = x - t.x; if (dx > 80 || dx < -80) continue; const d = Math.sqrt(dx * dx + dz * dz); if (d < t.r * 1.7) h = lerp(t.y, h, sstep(t.r * .8, t.r * 1.7, d)); }
+  for (const t of BL) { const dx = x - t.x, dz = z - t.z; if (dx > 200 || dx < -200 || dz > 200 || dz < -200) continue; const d = Math.sqrt(dx * dx + dz * dz); if (d < 200) h = lerp(t.y + noise(x * .05, z * .05) * .12, h, sstep(BR + 6, 200, d)); }
   const u = x - CR.x, v = z - CR.z; if (u < 160 && u > -160 && v < 160 && v > -160) { const d = Math.sqrt(u * u + v * v); if (d < 160) { const a = noise(u * .035 + 9, v * .035) * 4 * sstep(40, 80, d); h = lerp(CR.f + noise(u * .09, v * .09) * .35 + (21 + a) * sstep(44, 92, d), h, sstep(90, 158, d)); } }
   return h;
 }
@@ -215,7 +219,7 @@ void main(){vec3 d=normalize(vD);float y=d.y;vec3 c=mix(uFog,uMid,smoothstep(.0,
           const x = x0 + r() * CH, z = z0 + r() * CH, s = lerp(a, b, r() * r()), y = H(x, z), rd = roadD(x, z); let ry = r() * TAU;
           if (rd < (P.r || (P.legs ? 6 : 0)) * s + (P.r ? 9 : 5.5) && !(P.legs && rd < 5)) continue; if (P.far < 300 && Math.max(Math.abs(x), Math.abs(z)) > 2040) continue;
           if (P.legs && rd < 12) ry = nearRoad(x, z).ry; if (P.legs && [-14, 14].some(k => roadD(x + Math.cos(ry) * k * s, z - Math.sin(ry) * k * s) < 4.6 * s + 4)) { for (let q = 0; q < 4; q++) r(); continue; } // 다리가 길을 막는 아치는 세우지 않는다
-          let bad = false; for (const t of FLATS) if (Math.hypot(x - t.x, z - t.z) < t.r * .95 + (P.r || 0) * s) bad = true; if (P.r && Math.hypot(x - CR.x, z - CR.z) < 104 + P.r * s) bad = true; if (P.r) for (const t of TOWERS) if (Math.hypot(x - t[0], z - t[1]) < 17 * t[2] + P.r * s) bad = true; if (bad) continue;
+          let bad = false; for (const t of FLATS) if (Math.hypot(x - t.x, z - t.z) < t.r * .95 + (P.r || 0) * s) bad = true; if (P.r && Math.hypot(x - CR.x, z - CR.z) < 104 + P.r * s) bad = true; if ((SOLID[n] !== undefined || P.big) && Math.hypot(x - CR.x, z - CR.z) < 90) bad = true; if (P.r || SOLID[n] !== undefined || P.big) for (const t of BL) if (Math.hypot(x - t.x, z - t.z) < BR + 4 + (P.r || 4) * s) bad = true; if (P.r) for (const t of TOWERS) if (Math.hypot(x - t[0], z - t[1]) < 17 * t[2] + P.r * s) bad = true; if (bad) continue;
           if (P.water === 2) { if (y > -.6) continue; } else if (P.water) { if (y > .8 || y < -1.7) continue; } else if (y < .7) { if (!(P.big && y > -4)) continue; }
           if (!P.big && !P.water && !P.sway) { nrm(x, z, nn, 1.5); if (nn.y < .82) continue; }
           if ((n === 'grass' || n === 'fern' || n === 'flower') && noise(x / 26, z / 26) < -.25) continue;

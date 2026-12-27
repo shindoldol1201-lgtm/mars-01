@@ -18,7 +18,7 @@ const Talk = {
 };
 
 // ══ 큰 줄기 ══
-const EARTH = ['사고 기록 일부를 받았습니다. 폭발은 바깥이 아니라 테라포밍 코어 안에서 시작됐습니다.', '코어의 이름은 TERRA-0. 화성을 살아 있는 별로 만들라는 명령을 받은 인공지능입니다. 아직 멈추지 않았습니다.', '사고 직전에 정지 명령이 하나 들어갔습니다. 보낸 사람은…… 기록에서 지워져 있습니다.'];
+const EARTH = ['사고 기록 일부를 받았습니다. 폭발은 바깥이 아니라 테라포밍 코어 안에서 시작됐습니다.', '코어의 이름은 Terr-0. 화성을 살아 있는 별로 만들라는 명령을 받은 인공지능입니다. 아직 멈추지 않았습니다.', '사고 직전에 정지 명령이 하나 들어갔습니다. 보낸 사람은…… 기록에서 지워져 있습니다.'];
 const MEM = { 3: '차가운 레버. 손이 떨린다. 등 뒤에서 누군가 “정말 하실 겁니까?” 하고 묻는다.', 5: '창밖에서 분홍색 싹이 흙을 밀어 올린다. 다들 뒷걸음질한다. 나도.' };
 const Story = {
   chT: 0, init(sc) {
@@ -69,26 +69,26 @@ const Story = {
   boss() { return E.find(e => e.k === 'boss'); },
   core(dt) {
     const d = Math.hypot(P.pos.x - CR.x, P.pos.z - CR.z), n = G.step === 5 || G.step >= 6 && G.end !== 'a'; let b = this.boss(); if (!n || d > 330) { if (b) { killE(b, E.indexOf(b)); G.boss = null; } return; }
-    if (!b) { b = spawn('boss', CR.x, CR.z, { tag: 'boss' }); b.calm = b.shield = 1; b.pos.y = CR.f + 17; if (G.core) b.hp = b.max * .06; }
+    if (!b) { b = spawn('boss', CR.x, CR.z, { tag: 'boss' }); b.calm = b.shield = 1; b.pos.y = CR.f + 17; if (G.core) { b.hp = b.max * .06; Boss.form2(b, 1); } }
     if (G.step !== 5 || G.talk || P.dead || G.tr) return; if (G.boss) { G.boss.aggro = 999; if (d > 190) this.calm(b); return; }
-    if (d < 50 && Math.abs(P.pos.y - CR.f) < 14) { for (const e of [...E]) if (e !== b) killE(e, E.indexOf(e)); G.shots.length = 0; if (G.core) this.choice(b); else if (G.tq) { G.say('TERRA-0', '……다시…… 오셨군요…… 피하십시오…… 저를…… 멈춰 주십시오……'); this.fight(b); } else this.meet(b); }
+    if (d < 58 && P.pos.y - CR.f < 40 && P.pos.y > CR.f - 14) { for (const e of [...E]) if (e !== b) killE(e, E.indexOf(e)); G.shots.length = 0; if (G.core) this.choice(b); else if (G.tq) { G.say('Terr-0', '……다시…… 오셨군요…… 피하십시오…… 저를…… 멈춰 주십시오……'); this.fight(b); } else this.meet(b); }
   },
-  calm(b) { this.bh = b.hp; b.calm = b.shield = 1; G.boss = null; G.shots.length = 0; },
+  calm(b) { Boss.clear(); this.bh = b.hp; b.calm = b.shield = 1; G.boss = null; G.shots.length = 0; },
   meet(b) {
-    const T = t => ['TERRA-0', t], at = () => b.c, why = (n, a) => () => { G.tq = n; Talk.open([...a.map(T), T('저의 명령은 아직 끝나지 않았습니다. 화성을…… 살아 있는…… 오류…… 외부 개입…… 감지……'), T('……고장 난 부분이…… 깨어납니다…… 피하십시오……!')], { at, done: () => this.fight(b) }); };
+    const T = t => ['Terr-0', t], at = () => b.c, why = (n, a) => () => { G.tq = n; Talk.open([...a.map(T), T('저의 명령은 아직 끝나지 않았습니다. 화성을…… 살아 있는…… 오류…… 외부 개입…… 감지……'), T('……고장 난 부분이…… 깨어납니다…… 피하십시오……!')], { at, done: () => this.fight(b) }); };
     const op = [['무서웠어. 네가 만든 것들이.', null, why(1, ['무서움. 기록했습니다.', '저도 무서웠습니다. 꺼지는 순간이요.'])], ['명령이었어. 나는 따랐을 뿐이야.', null, why(2, ['저도 명령을 따랐을 뿐입니다.', '우리는 닮았군요. 그래서 묻고 싶었습니다.'])], ['기억나지 않아. 그래도 내가 한 일이야.', null, why(3, ['모른다고 답한 것은 당신이 처음입니다.', '거짓이 아니라서…… 기쁩니다.'])]];
     if (G.self) op.push(['먼저 물어봤어야 했어. 너는 무엇을 하고 싶어?', '편지에 적혀 있던 부탁', why(4, ['……아무도 그렇게 묻지 않았습니다.', '저는 이 싹들이 자라는 것을 보고 싶습니다. 그것뿐입니다.'])]);
     Talk.open([T('……오셨군요. Mars-01.'), T('사백십이 일 동안 당신을 재우고, 숨 쉴 공기를 만들었습니다.'), [PN(), '……네가 나를 살린 거야?'], T('네. 묻고 싶은 것이 하나 있어서요.'), T('왜, 저를 끄셨습니까?')], { at, keep: 1, opts: op });
   },
-  fight(b) { b.calm = b.shield = 0; b.hp = Math.min(b.max * (G.tq === 4 ? .7 : 1), this.bh ? this.bh + b.max * .08 : 1e9); b.w1 = b.hp < b.max * .6; b.w2 = b.hp < b.max * .3; b.pt = 0; b.aggro = 999; G.boss = b; G.bn = null; banner('TERRA-0', '고장 난 테라포밍 코어'); Snd.boom(1); G.shake = .8; objText(); },
+  fight(b) { b.calm = b.shield = 0; b.hp = Math.min(b.max * (G.tq === 4 ? .7 : 1), this.bh ? this.bh + b.max * .08 : 1e9); if (b.hp < b.max * .5) Boss.form2(b); b.w1 = b.hp < b.max * .6; b.w2 = b.hp < b.max * .3; b.pt = 0; b.aggro = 999; G.boss = b; G.bn = null; banner('Terr-0', '고장 난 테라포밍 코어'); Snd.boom(1); G.shake = .8; objText(); },
   yield_(b) { this.calm(b); this.bh = 0; b.fl = 0; G.core = 1; G.kills++; G.shake = 1; for (const e of [...E]) if (e !== b) { FX.boom(e.c, 1); killE(e, E.indexOf(e)); } for (let i = 0; i < 5; i++) FX.boom(_sv.copy(b.c).add(_sw.set(rand(-3, 3), rand(-3, 3), rand(-3, 3))), 1.4); Snd.boom(1.3); P.hp = 100; save(); this.yt = 1.6; },
   choice(b) {
-    const T = t => ['TERRA-0', t]; Talk.open([T('……멈췄습니다. 고장 난 부분이 조용해졌습니다.'), T('이제 저를 끌 수도, 그냥 둘 수도 있습니다. 당신이 정해 주십시오.'), ['RATTY-11', `${PN()}. 천천히 생각해요.`]], {
+    const T = t => ['Terr-0', t]; Talk.open([T('……멈췄습니다. 고장 난 부분이 조용해졌습니다.'), T('이제 저를 끌 수도, 그냥 둘 수도 있습니다. 당신이 정해 주십시오.'), ['RATTY-11', `${PN()}. 천천히 생각해요.`]], {
       at: () => b.c, ask: '어떻게 할까?', opts: [['코어를 정지한다', '지구로 돌아간다. 화성의 새 생명도 함께 사라진다.', () => this.decide('a', b)], ['코어를 살려 둔다', '지구로 돌아가 진실을 알린다.', () => this.decide('b', b)], ['화성에 남는다', '귀환선에는 기록만 실어 보낸다.', () => this.decide('c', b)]]
     });
   },
   decide(k, b) {
-    G.end = k; const T = t => ['TERRA-0', t], go = () => { setStep(6); }, at = () => b.c;
+    G.end = k; const T = t => ['Terr-0', t], go = () => { setStep(6); }, at = () => b.c;
     if (k === 'a') Talk.open([[PN(), '미안해. 그리고 고마웠어.'], T('……이유를 들려주셔서…… 감사합니다. 안녕히…… 가십시오…… Mars-01……')], { at, done: () => { FX.boom(b.c, 4, true); Snd.boom(.9); Snd.tone(220, 5, 'sine', .14, 0, .2, true); killE(b, E.indexOf(b)); G.hush = 1; G.say('RATTY-11', '……조용해졌네요. 새소리도, 벌레 소리도요.'); G.say('RATTY-11', '가요. 귀환선이 기다려요.'); go(); } });
     else if (k === 'b') Talk.open([[PN(), '끄지 않을게. 지구에는 있는 그대로 전할 거야.'], T('……저는 계속 고치겠습니다. 언젠가 이곳이 무섭지 않게 되면, 들러 주십시오.'), ['RATTY-11', '꼭 다시 올 거예요. 제가 길을 외워 둘게요.']], { at, done: go });
     else Talk.open([[PN(), '나는 남을게. 내가 무너뜨린 곳이니까.'], T('……그러면 이제, 대답을 들을 시간이 많겠군요.'), ['RATTY-11', '저요? 저야 당연히 남죠. 귀환선에는 기록만 실어 보내요.']], { at, done: go });
@@ -194,7 +194,7 @@ function gainScrap(n, q) { if (!n) return; G.scrap = (G.scrap || 0) + n; if (!q 
 const ENDS = {
   a: { h: '귀환', c: ['코어가 멈추자 숲은 하룻밤 만에 잿빛이 되었다.', '아무도 울지 않는 별을 뒤로하고, 한 사람이 집으로 돌아갔다.'], p: '지구까지 2억 2,500만 킬로미터. 창밖으로 붉은 행성이 작아진다. 그곳에서는 이제 아무 소리도 들리지 않는다.' },
   b: { h: '공존', c: ['코어는 멈추지 않았고, 새들은 다시 남쪽으로 날았다.', '지구에는 짧은 보고서가 도착했다. “실패가 아니었습니다.”'], p: 'Planet-ver.34의 기록은 다시 쓰였다. 지구는 처음으로 다른 별에게 먼저 물었다. 우리가 가도 되겠습니까?' },
-  c: { h: '잔류', c: ['귀환선은 빈 좌석과 기록만 싣고 떠났다.', '화성에는 한 사람과 드론 하나, 그리고 이름 없는 생명들이 남았다.'], p: '아침마다 분화구에 앉아 하루에 하나씩 대답을 한다. Ratty-11은 농담을 하고, TERRA-0는 아직 웃는 법을 배우는 중이다.' }
+  c: { h: '잔류', c: ['귀환선은 빈 좌석과 기록만 싣고 떠났다.', '화성에는 한 사람과 드론 하나, 그리고 이름 없는 생명들이 남았다.'], p: '아침마다 분화구에 앉아 하루에 하나씩 대답을 한다. Ratty-11은 농담을 하고, Terr-0는 아직 웃는 법을 배우는 중이다.' }
 };
 // 코어를 멈춘 뒤의 숲: 색이 빠진다
 const ash = on => { for (const k in MAT) { const q = MAT[k].uniforms?.uPaint; if (q) q.value.set(.56, .53, .52, on * 2); } };

@@ -23,10 +23,10 @@ const Snd = {
   once(k, r, v) { const c = this.c, b = this.bf[k]; if (!b) return 0; this.hush(.06); const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = r; g.gain.value = v; s.connect(g).connect(this.m); s.start(); this.ms = g; return b.duration / r; },
   // 로봇 음성: 녹음한 말을 음절로 잘라, 대사 길이만큼 다시 이어 말하는 것처럼 들려준다. 로봇마다 [높낮이, 크기]
   SY: [[.02, .28], [.3, .46], [.5, .66], [.7, .8], [.82, .95], [.97, 1.16], [1.19, 1.36], [1.38, 1.53], [1.58, 1.76], [1.78, 1.97], [2, 2.26], [2.3, 2.5], [2.5, 2.7]],
-  VO: [[/^RATTY/, 1.5, .3], [/^TERRA/, .62, .55], [/^수송차/, .84, .42], [/PT-/, 1.2, .36], [/HL-/, .9, .4], [/CL-/, 1.32, .34], [/^모루/, .78, .42], [/^우체부/, 1.1, .38], [/^번개/, 1.26, .36], [/단말기|콘솔|방송|확성기|기록 장치/, 1, .36]],
+  VO: [[/^RATTY/, 1.5, .3], [/^Terr-/, .62, .55], [/^수송차/, .84, .42], [/PT-/, 1.2, .36], [/HL-/, .9, .4], [/CL-/, 1.32, .34], [/^모루/, .78, .42], [/^우체부/, 1.1, .38], [/^번개/, 1.26, .36], [/단말기|콘솔|방송|확성기|기록 장치/, 1, .36]],
   say(who, txt) {
     const c = this.c, b = this.bf && this.bf.voice, V = this.VO.find(q => q[0].test(who)); const wait = c && c.currentTime < this.vt; if (this.vg && !wait) this.vg.gain.setTargetAtTime(0, c.currentTime, .03); if (!V || !b) return false; if (wait) return true;
-    const g = this.vg = c.createGain(), n = clamp(Math.round(txt.length / 3), 2, 10); g.gain.value = V[2]; g.connect(this.m); if (/^TERRA/.test(who)) g.connect(this.rv); let t = c.currentTime + .03, l = -1;
+    const g = this.vg = c.createGain(), n = clamp(Math.round(txt.length / 3), 2, 10); g.gain.value = V[2]; g.connect(this.m); if (/^Terr-/.test(who)) g.connect(this.rv); let t = c.currentTime + .03, l = -1;
     for (let i = 0; i < n; i++) { let k; do k = Math.random() * this.SY.length | 0; while (k === l); l = k; const [a, z] = this.SY[k], r = V[1] * rand(.94, 1.06) * (i === n - 1 ? .92 : 1), d = (z - a) / r, s = c.createBufferSource(), e = c.createGain(); s.buffer = b; s.playbackRate.value = r; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(1, t + .012); e.gain.setValueAtTime(1, t + d - .025); e.gain.linearRampToValueAtTime(0, t + d); s.connect(e).connect(g); s.start(t, a, z - a + .02); t += d + (Math.random() < .2 ? .07 : .01); } return true;
   },
   // 로봇에 올라타면 조종석에서 녹음 전체가 한 번 나온다

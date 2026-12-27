@@ -15,12 +15,22 @@ const Snd = {
   // 로봇 발소리: 녹음 파일. 다음 발을 디디면 앞 소리의 꼬리를 짧게 줄여 겹쳐 웅웅거리지 않게 한다
   forge(c) {
     const get = (k, f) => { const s = atob(WAV[k]), b = new Uint8Array(s.length); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i); c.decodeAudioData(b.buffer, f, () => { }); }, B = this.bf = {}; this.lp = {};
-    get('step', q => { this.sb = q; }); for (const k of ['rev', 'start', 'roar', 'fail', 'punch']) get(k, q => { B[k] = q; });
+    get('step', q => { this.sb = q; }); for (const k of ['rev', 'start', 'roar', 'fail', 'punch', 'voice']) get(k, q => { B[k] = q; });
     for (const k of ['loop', 'idle']) get(k, q => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = q; s.loop = true; g.gain.value = 0; s.connect(g).connect(this.m); s.start(); this.lp[k] = { s, g }; });
   },
   // 녹음 엔진: 탈것마다 [시동, 주행, 부스터, 음높이, 크기]. 시동과 부스터 소리가 나는 동안 주행음은 낮춘다
   EN: { bike: ['rev', 'loop', 'rev', 1, 1], car: ['start', 'idle', 'roar', 1.12, .9], pick: ['start', 'idle', 'roar', 1, 1], gex: ['start', 'idle', 'roar', .8, 1.15], tank: ['start', 'idle', 'roar', .7, 1.2] },
   once(k, r, v) { const c = this.c, b = this.bf[k]; if (!b) return 0; this.hush(.06); const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = r; g.gain.value = v; s.connect(g).connect(this.m); s.start(); this.ms = g; return b.duration / r; },
+  // 로봇 음성: 녹음한 말을 음절로 잘라, 대사 길이만큼 다시 이어 말하는 것처럼 들려준다. 로봇마다 [높낮이, 크기]
+  SY: [[.02, .28], [.3, .46], [.5, .66], [.7, .8], [.82, .95], [.97, 1.16], [1.19, 1.36], [1.38, 1.53], [1.58, 1.76], [1.78, 1.97], [2, 2.26], [2.3, 2.5], [2.5, 2.7]],
+  VO: [[/^RATTY/, 1.5, .3], [/^TERRA/, .62, .55], [/^수송차/, .84, .42], [/PT-/, 1.2, .36], [/HL-/, .9, .4], [/CL-/, 1.32, .34], [/^모루/, .78, .42], [/^우체부/, 1.1, .38], [/^번개/, 1.26, .36], [/단말기|콘솔|방송|확성기|기록 장치/, 1, .36]],
+  say(who, txt) {
+    const c = this.c, b = this.bf && this.bf.voice, V = this.VO.find(q => q[0].test(who)); const wait = c && c.currentTime < this.vt; if (this.vg && !wait) this.vg.gain.setTargetAtTime(0, c.currentTime, .03); if (!V || !b) return false; if (wait) return true;
+    const g = this.vg = c.createGain(), n = clamp(Math.round(txt.length / 3), 2, 10); g.gain.value = V[2]; g.connect(this.m); if (/^TERRA/.test(who)) g.connect(this.rv); let t = c.currentTime + .03, l = -1;
+    for (let i = 0; i < n; i++) { let k; do k = Math.random() * this.SY.length | 0; while (k === l); l = k; const [a, z] = this.SY[k], r = V[1] * rand(.94, 1.06) * (i === n - 1 ? .92 : 1), d = (z - a) / r, s = c.createBufferSource(), e = c.createGain(); s.buffer = b; s.playbackRate.value = r; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(1, t + .012); e.gain.setValueAtTime(1, t + d - .025); e.gain.linearRampToValueAtTime(0, t + d); s.connect(e).connect(g); s.start(t, a, z - a + .02); t += d + (Math.random() < .2 ? .07 : .01); } return true;
+  },
+  // 로봇에 올라타면 조종석에서 녹음 전체가 한 번 나온다
+  board(big) { const c = this.c, b = this.bf && this.bf.voice; if (!b || c.currentTime < this.bw) return; this.bw = c.currentTime + 25; const s = c.createBufferSource(), g = c.createGain(), r = big ? .94 : 1.04; if (this.vg) this.vg.gain.setTargetAtTime(0, c.currentTime, .03); s.buffer = b; s.playbackRate.value = r; g.gain.value = .55; s.connect(g).connect(this.m); s.start(c.currentTime + .3); this.vg = g; this.vt = c.currentTime + .3 + b.duration / r; },
   hush(d) { if (this.ms) this.ms.gain.setTargetAtTime(0, this.c.currentTime, d); this.ms = null; },
   // 메뉴나 지도를 연 동안에는 엔진을 멈춘다
   still() { if (!this.c || !this.lp) return; this.hush(.05); for (const q in this.lp) this.lp[q].g.gain.setTargetAtTime(0, this.c.currentTime, .08); this.eg.gain.setTargetAtTime(0, this.c.currentTime, .1); },

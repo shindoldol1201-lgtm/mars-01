@@ -1,0 +1,10 @@
+{
+  "name": "mars-01-room",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Mars-01 함께하기 중계 서버",
+  "main": "index.js",
+  "scripts": { "start": "node index.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "ws": "^8.18.0" }
+}

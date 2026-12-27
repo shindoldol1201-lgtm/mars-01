@@ -206,6 +206,9 @@ const Fight = {
 // 별 모양 충격 표시
 FX.star = function (p, r, col) { const a = rand(TAU); this.p.push({ k: 's', x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0, r, life: .17, t: 0, c: hx0(col), g: 0, grow: 1.35, drag: 0, a }, { k: 's', x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0, r: r * .58, life: .17, t: 0, c: hx0('#fffaf0'), g: 0, grow: 1.35, drag: 0, a, f: .12 }); };
 Object.assign(Snd, {
-  punch(k) { if (k < 0) { this.tone(1250, .16, 'square', .05, 0, .8); this.noise(.1, 3200, .25); return; } this.noise(.1 + k * .06, 900 - k * 250, .5 + k * .12); this.tone(150 - k * 25, .16 + k * .1, 'sine', .32 + k * .06, 0, .4); this.tone(540 - k * 90, .22 + k * .12, 'triangle', .1, 0, .7); this.tone(1430, .12, 'square', .025, 0, .6); },
+  punch(k) { if (k < 0) { this.tone(1250, .16, 'square', .05, 0, .8); this.noise(.1, 3200, .25); return; }
+    // 녹음한 주먹 소리: 가벼운 주먹은 높고 짧게, 강펀치는 낮고 크게
+    const c = this.c, b = this.bf && this.bf.punch; if (b) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = [1.12, .96, .8][k] * rand(.95, 1.05); g.gain.value = [.7, .9, 1.15][k]; s.connect(g).connect(this.m); if (k === 2) g.connect(this.rv); s.start(); return; }
+    this.noise(.1 + k * .06, 900 - k * 250, .5 + k * .12); this.tone(150 - k * 25, .16 + k * .1, 'sine', .32 + k * .06, 0, .4); this.tone(540 - k * 90, .22 + k * .12, 'triangle', .1, 0, .7); this.tone(1430, .12, 'square', .025, 0, .6); },
   swing() { this.noise(.2, 700, .16, 0, 'bandpass', 1800); }, jet() { this.noise(.45, 1100, .4, 0, 'bandpass', 300); this.tone(90, .35, 'sawtooth', .1, 0, 1.7); }, windup() { this.tone(110, .6, 'sawtooth', .07, 0, 3); }, parry() { this.tone(1760, .5, 'triangle', .16, 0, .98, true); this.tone(2640, .35, 'sine', .08, 0, .98, true); this.noise(.08, 4200, .35); },
 });

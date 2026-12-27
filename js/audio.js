@@ -15,7 +15,7 @@ const Snd = {
   // 로봇 발소리: 녹음 파일. 다음 발을 디디면 앞 소리의 꼬리를 짧게 줄여 겹쳐 웅웅거리지 않게 한다
   forge(c) {
     const get = (k, f) => { const s = atob(WAV[k]), b = new Uint8Array(s.length); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i); c.decodeAudioData(b.buffer, f, () => { }); }, B = this.bf = {}; this.lp = {};
-    get('step', q => { this.sb = q; }); for (const k of ['rev', 'start', 'roar', 'fail']) get(k, q => { B[k] = q; });
+    get('step', q => { this.sb = q; }); for (const k of ['rev', 'start', 'roar', 'fail', 'punch']) get(k, q => { B[k] = q; });
     for (const k of ['loop', 'idle']) get(k, q => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = q; s.loop = true; g.gain.value = 0; s.connect(g).connect(this.m); s.start(); this.lp[k] = { s, g }; });
   },
   // 녹음 엔진: 탈것마다 [시동, 주행, 부스터, 음높이, 크기]. 시동과 부스터 소리가 나는 동안 주행음은 낮춘다

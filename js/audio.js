@@ -10,8 +10,19 @@ const Snd = {
     const w = c.createBufferSource(); w.buffer = b; w.loop = true; const wf = c.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 380; wf.Q.value = .6; this.wg = c.createGain(); this.wg.gain.value = .05; w.connect(wf).connect(this.wg).connect(this.m); w.start(); this.wf = wf;
     // 호버 엔진
     this.eg = c.createGain(); this.eg.gain.value = 0; const ef = this.ef = c.createBiquadFilter(); ef.type = 'lowpass'; ef.frequency.value = 400; this.eo = [1, 1.505, 2.01].map((r, i) => { const o = c.createOscillator(); o.type = i ? 'triangle' : 'sawtooth'; o.frequency.value = 60 * r; o._r = r; o.connect(ef); o.start(); return o; }); ef.connect(this.eg).connect(this.m);
-    this.nt = c.currentTime + .5; this.bar = 0; setInterval(() => this.music(), 400);
+    this.forge(c); this.nt = c.currentTime + .5; this.bar = 0; setInterval(() => this.music(), 400);
   },
+  // 철컹: 무거운 발이 닿는 쿵, 쇠판이 우는 소리, 조금 늦게 물리는 걸쇠를 미리 섞어 둔다. 위잉은 관절 모터
+  forge(c) {
+    const S = c.sampleRate, mk = (d, fn) => { const b = c.createBuffer(1, S * d | 0, S), q = b.getChannelData(0); let m = 0; fn(q); for (const v of q) m = Math.max(m, Math.abs(v)); for (let i = 0; i < q.length; i++) q[i] *= .9 / m * Math.min(1, (q.length - i) / (S * .02)); return b; }, N = () => Math.random() * 2 - 1;
+    this.ck = [0, 1, 2, 3].map(j => mk(.62, q => {
+      const f = 205 + j * 17, ring = [[1, 1, 11], [1.51, .8, 13], [2.27, .72, 15], [2.93, .5, 18], [4.18, .42, 23], [5.63, .3, 30], [7.9, .2, 40]].map(([r, a, k]) => [f * r * (1 + N() * .025), a, k, Math.random() * 6]), t2 = .085 + j * .012; let lp = 0, l2 = 0, hp = 0;
+      for (let i = 0; i < q.length; i++) { const t = i / S, u = t - t2, n = N(); lp += (n - lp) * .03; l2 += (n - l2) * .35; hp = n - l2; let v = Math.sin(TAU * (62 * t + 1.5 * (1 - Math.exp(-t * 28)))) * Math.exp(-t * 15) * 1.7 + lp * Math.exp(-t * 26) * 5 + hp * Math.exp(-t * 95) * .9; for (const [w, a, k, p] of ring) { v += Math.sin(TAU * w * t + p) * a * Math.exp(-t * k) * .42; if (u > 0) v += Math.sin(TAU * w * 1.34 * u + p) * a * Math.exp(-u * k * 1.5) * .34; } if (u > 0) v += hp * Math.exp(-u * 120) * .7; q[i] = Math.tanh(v * .8); }
+    }));
+    this.sv = mk(.3, q => { let p = 0, lp = 0; for (let i = 0; i < q.length; i++) { const t = i / S, e = Math.sin(Math.PI * Math.min(1, t / .28)); p += (150 + 210 * e) / S; lp += ((p % 1 * 2 - 1) * .8 + Math.sin(TAU * p * 3.02) * .35 + N() * .12 - lp) * .22; q[i] = lp * e; } });
+  },
+  play_(b, v, r = 1, rv = 1) { const c = this.c; if (!c || !b || v < .004) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = r; g.gain.value = v; s.connect(g); g.connect(this.m); if (rv) g.connect(this.rv); s.start(); },
+  clank(v = .5, r = 1) { if (this.ck) this.play_(this.ck[this.ci = ((this.ci || 0) + 1 + (Math.random() * 2 | 0)) % 4], v, r * rand(.95, 1.06)); }, servo(v = .1, r = 1) { this.play_(this.sv, v, r * rand(.92, 1.1), 0); },
   toggle() { this.on = !this.on; if (this.m) this.m.gain.value = this.on ? .5 : 0; return this.on; },
   music() { // 느린 패드 + 드문 아르페지오
     const c = this.c; if (!c || c.state !== 'running' || this.nt > c.currentTime + 2) return; const fight = window.G?.fight > 0; const P = [[45, 57, 60, 64, 71], [41, 53, 60, 64, 69], [48, 55, 59, 64, 67], [43, 55, 57, 62, 69]][this.bar++ % 4], D = fight ? 4 : 7, t = this.nt; this.nt += D;

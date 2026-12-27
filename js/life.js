@@ -153,7 +153,40 @@ const Colos = {
 
 // ══ 새 몬스터 3종 ══
 Object.assign(EDEF, { pip: { name: '꼬물이', hp: 24, r: .75, h: .7, sp: 12.5, dmg: 4, sc: [.8, 1.05] }, shell: { name: '바위등', hp: 210, r: 2, h: 1.5, sp: 5.5, dmg: 18, sc: [.95, 1.15] }, lurk: { name: '모래입', hp: 170, r: 1.35, h: 2, sp: 0, dmg: 20, sc: [.95, 1.15] } }); SMALL.pip = 1;
-[['crab', 'pip', 'shell', 'crab', 'blob'], ['blob', 'worm', 'lurk', 'pip', 'blob'], ['crab', 'shell', 'pip', 'blob'], ['worm', 'lurk', 'shell', 'crab'], ['stalker', 'lurk', 'blob', 'pip', 'stalker'], ['ray', 'lurk', 'blob', 'pip', 'ray'], ['stalker', 'golem', 'pip', 'shell'], ['crab', 'shell', 'ray', 'pip'], ['worm', 'pip', 'lurk', 'crab']].forEach((m, i) => BIOMES[i].mob = m);
+// ══ 지역마다 다른 몬스터: 아홉 지역에 두 종씩, 겹치지 않는다 ══
+// base 의 움직임을 쓰되 모양과 버릇이 다르다. REG 의 앞쪽이 흔한 녀석
+const REG = [['pip', 'crab'], ['blob', 'worm'], ['tow', 'hound'], ['cliff', 'shell'], ['mush', 'stalker'], ['jelly', 'ray'], ['wolf', 'golem'], ['bolt', 'drone'], ['hcrab', 'lurk']];
+[[0, 0, 1, 1], [0, 0, 1], [0, 1, 0], [0, 0, 1], [0, 1, 1], [0, 1, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1]].forEach((m, i) => BIOMES[i].mob = m.map(n => REG[i][n]));
+Object.entries({
+  hcrab: { base: 'crab', name: '집게집', hp: 72, sp: 6, dmg: 10, sc: [.95, 1.2], kin: 'home', col: '#c4705a' }, tow: { base: 'crab', name: '견인게', hp: 60, sp: 7.5, dmg: 8, sc: [.95, 1.15], kin: 'burst', col: '#d9772f' },
+  mush: { base: 'blob', name: '포자갓', hp: 58, sp: 6, sc: [.75, 1.2], puff: '#d8d08a', col: '#c4553f' }, jelly: { base: 'blob', name: '물초롱', hp: 55, sp: 5.5, g: .4, sc: [.75, 1.2], puff: '#a5e2ee', col: '#7fb8c4' },
+  hound: { base: 'stalker', name: '폐차견', hp: 80, sp: 17, dmg: 13, kin: 'bark', col: '#a86a50' }, wolf: { base: 'stalker', name: '눈갈기', hp: 85, sp: 14, dmg: 13, kin: 'howl', col: '#dff1f8' },
+  cliff: { base: 'ray', name: '돌날개', hp: 58, sp: 14, dmg: 15, sc: [.95, 1.35], dive: 1, orb: 20, col: '#a8654e' }, drone: { base: 'ray', name: '감시매', hp: 50, sp: 15, dmg: 9, sc: [.95, 1.2], orb: 14, fl: .09, col: '#d9d4c8' },
+  bolt: { base: 'pip', name: '볼트벼룩', hp: 26, sp: 13.5, dmg: 4, sc: [.85, 1.1], col: '#f5bd41' }
+}).forEach(([n, o]) => EDEF[n] = { ...EDEF[o.base], ...o });
+const Kin = {
+  // 어디서 부르든 그 지역에 사는 녀석으로 바꾼다. 투기장, 현상 수배, 상대가 보낸 몬스터는 그대로
+  fit(k, x, z, o) {
+    if (EDEF[k].base || ['boss', 'node', 'nest', 'mule'].includes(k) || ['net', 'arena', 'big', 'guard'].includes(o.tag)) return k; const [a, b] = REG[IN ? bioAt(IN.f.t.x, IN.f.t.z) : bioAt(x, z)]; if (k === a || k === b) return k;
+    if (IN) return a === 'cliff' ? 'shell' : k === 'stalker' && ['hound', 'crab'].includes(b) ? b : a; if (k === 'ray' && b === 'drone') return b; return ['shell', 'golem', 'worm', 'stalker', 'lurk'].includes(k) && !(o.tag && b === 'lurk') ? b : a;
+  },
+  // 대신 나온 녀석은 원래 녀석만큼만 세다
+  even: (d, q) => ({ ...d, hp: q.hp, dmg: Math.min(d.dmg, q.dmg * 1.3), shr: clamp(Math.sqrt(q.hp / d.hp), .5, 1) }),
+  puff(e, dist) { const c = e.d.puff, r = 3 * e.s; if (dist > 70) return; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; FX.add('a', e.pos.x + Math.sin(a) * .8, e.pos.y + .4, e.pos.z + Math.cos(a) * .8, Math.sin(a) * 4, rand(.4, 1.6), Math.cos(a) * 4, rand(.12, .28) * e.s, rand(.5, .9), c, { grow: 1.4, drag: 2.4 }); } if (e.aggro > 0 && dist < r + (P.v ? P.v.d.r : 0) && Math.abs(P.pos.y - e.pos.y) < 2.5 && !(e.tc > 0)) { e.tc = 1; hurtP(e.d.dmg * .5, e.pos, e); } if (dist < 30) Snd.noise(.14, 900, .07); },
+  burst(e, dt, on, dist) { if (e.bq > 0 && (e.bt -= dt) < 0) { e.bq--; e.bt = .13; eshot(e.c, 32, e.d.dmg * .55, '#e0705c', .16); Snd.shot('blast'); } if (on && e.cd < 0 && dist < 48) { e.cd = rand(2, 3); e.bq = 3; e.bt = 0; } },
+  // 다치면 집 속에 숨어 총알을 튕겨 낸다. 강펀치에는 깨진다
+  home(e, dt, on, dist) {
+    e.hr = (e.hr || 0) - dt; if (e.hd > 0) { e.hd -= dt; if (e.hd <= 0 || !(e.gd > 0)) { e.hd = 0; e.gd = 0; } return; } if (e.fl > .5 && e.hp < e.max * .6 && e.hr < 0) { e.hd = 1.5; e.hr = 6; e.gd = 1; Snd.tone(300, .12, 'triangle', .08, 0, .5); return; }
+    if (on && e.cd < 0 && dist < 44) { e.cd = rand(2, 3); const s = eshot(e.c, 21, e.d.dmg, '#d9a45c', .34, 2.6), t = e.c.distanceTo(P.pos) / 21; s.g = 9; s.v.y += 4.5 * t; Snd.tone(170, .2, 'triangle', .1, 0, 1.6); }
+  },
+  bark() { }, // 뛰어내린 자리에서 얼음 조각이 튄다
+  howl(e, dist) { if (dist > 40 || Net.pup) return; for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + e.yaw; G.shots.push(mkShot(_lp.set(e.pos.x, e.pos.y + .9, e.pos.z), new V3(Math.sin(a) * 15, .6, Math.cos(a) * 15), { en: 1, dmg: e.d.dmg * .4, col: '#cfe0ea', r: .16, life: .7 })); } FX.spark(e.c, 10, '#dff1f8', 8); },
+  // 높이 돌다가 내리꽂는다. 겨눈 자리는 움직이지 않으므로 비키면 피할 수 있다
+  dive(e, dt, on, dist, touch) {
+    if (e.net) return e.st === 'dash'; if (e.st === 'dash') { e.dt -= dt; _to.set(e.tx - e.pos.x, e.ty - e.pos.y, e.tz - e.pos.z); touch(1.7 * e.s); if (e.dt < 0 || _to.length() < 2.2 || e.pos.y < fY(e.pos.x, e.pos.z) + 1) { e.st = 'idle'; e.cd = rand(2.6, 4.2); } return true; }
+    if (on && e.cd < 0 && dist < 42 && !e.fz) { e.st = 'dash'; e.dt = 1.7; const v = P.v ? P.v.vel : P.vel; e.tx = P.pos.x + v.x * .5; e.ty = P.pos.y + 1; e.tz = P.pos.z + v.z * .5; Snd.tone(1250, .5, 'sawtooth', .05 * near01(dist, 5, 60), 0, .45); }
+  }
+};
 const Mob = {
   make: {
     pip(e) { e.jp = 0; }, shell(e) { e.sh = 190; e.st = 'walk'; e.yaw = rand(TAU); }, lurk(e) { const g = e.g; reparent(g, 'jawU', 'neck'); reparent(g, 'jawD', 'neck'); e.st = 'hide'; e.up = 0; g.p.neck.position.y = -4.6; g.p.neck.visible = false; }
@@ -172,7 +205,7 @@ const Mob = {
       else if (e.run_ > 0) { e.run_ -= dt; faceE(e, dt, e.pos.x - ux, e.pos.z - uz, 8); e.vel.x = Math.sin(e.yaw) * 14; e.vel.z = Math.cos(e.yaw) * 14; } else { e.run_ = 0; if (!this.hunt(e, dt, 12.5)) this.idle(e, dt, Math.sin(e.t * .8) > 0 ? 3 : .2); } }
     e.pos.addScaledVector(e.vel, dt); if (e.pos.y < gy) e.pos.y = gy; if ((e.n_ = (e.n_ || 0) + 1) % 2) World.collide(e.pos, .6); const sp = Math.hypot(e.vel.x, e.vel.z), a = e.t * 22, k = clamp(sp / 9, 0, 1); p.legL.rotation.x = air ? -.9 : Math.sin(a) * k; p.legR.rotation.x = air ? .9 : -Math.sin(a) * k; p.body.rotation.z = Math.sin(a) * .13 * k; p.body.rotation.x = air ? -.3 : k * .16; p.body.position.y = Math.abs(Math.cos(a)) * .1 * k; touch(1.05);
     // 무리가 다 쓰러지고 혼자 남으면 도망친다
-    if (on && e.fl > .5 && !e.run_ && !e.tag && !E.some(o => o !== e && o.k === 'pip' && o.hp > 0 && o.pos.distanceTo(e.pos) < 40)) e.run_ = 3.5;
+    if (on && e.fl > .5 && !e.run_ && !e.tag && !E.some(o => o !== e && o.k === 'pip' && o.hp > 0 && o.pos.distanceTo(e.pos) < 40) && !IN) e.run_ = 3.5;
   },
   shell(e, dt, on, dist, ux, uz, touch) {
     const p = e.g.p, gy = fY(e.pos.x, e.pos.z), front = Math.cos(angDiff(Math.atan2(ux, uz), e.yaw)) > .25; e.stT = (e.stT || 0) - dt; let mv = 0; const W = v => { e.vel.x = damp(e.vel.x, Math.sin(e.yaw) * v, 5, dt); e.vel.z = damp(e.vel.z, Math.cos(e.yaw) * v, 5, dt); mv = Math.abs(v) / 6; };

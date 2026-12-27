@@ -77,7 +77,7 @@ function away() { if (canSave()) save(true); if (!Net.on && G.state === 'play' &
 document.addEventListener('visibilitychange', () => { if (document.hidden) away(); else { Perf.reset(); try { Snd.c && Snd.c.resume(); } catch { } } }); addEventListener('pagehide', () => { if (canSave()) save(true); });
 addEventListener('pointerdown', () => { const c = Snd.c; if (c && c.state !== 'running' && c.state !== 'closed') try { c.resume(); } catch { } }, true);
 // 그래픽 메모리를 빼앗기면 (휴대폰에서 앱을 오갈 때) 저장해 두고 돌아오면 이어 간다
-$('c').addEventListener('webglcontextlost', e => { e.preventDefault(); R.lost = 1; if (canSave()) save(true); if (G.state === 'play' && !Net.on) pause(true); $('gl').classList.add('on'); }); $('c').addEventListener('webglcontextrestored', () => { R.lost = 0; $('gl').classList.remove('on'); setTimeout(() => R.resize(), 60); });
+$('c').addEventListener('webglcontextlost', e => { e.preventDefault(); R.lost = 1; if (canSave()) save(true); if (G.state === 'play' && !Net.on) pause(true); $('gl').classList.add('on'); }); $('c').addEventListener('webglcontextrestored', () => { R.lost = 0; $('gl').classList.remove('on'); setTimeout(() => { R.redo = 1; R.resize(); }, 60); });
 
 // ── 단추 ──
 for (const b of $('dfs').children) b.onclick = () => Opt.diff(+b.dataset.d); $('bDf').onclick = () => Opt.diff((Opt.d.df + 1) % 3);

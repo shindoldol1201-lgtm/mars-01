@@ -274,9 +274,11 @@ vec2 D=vec2(-((a+b)-(c+d)),(a+c)-(b+d));float rd=max((a+b+c+d)*.03125,.0078);D=c
 vec3 A=.5*(texture(tC,vU+D*(1./3.-.5)).rgb+texture(tC,vU+D*(2./3.-.5)).rgb),B=A*.5+.25*(texture(tC,vU-D*.5).rgb+texture(tC,vU+D*.5).rgb);float lb=dot(B,L);o=vec4(lb<mn||lb>mx?A:B,1.);}` });
     this.resize();
   },
-  resize() {
-    const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio || 1, 1.5) * this.scale;
-    this.r.setPixelRatio(pr); this.r.setSize(w, h, false); const W = Math.max(2, Math.floor(w * pr)), H = Math.max(2, Math.floor(h * pr));
+  // 크기를 바꾸면 화면이 지워진다. 그린 뒤에 바꾸면 검은 장면이 나가므로 표시만 해 두고, 다음 장면을 그리기 직전에 바꾼다
+  resize() { this.rz = 1; if (!this.rt) this.fit(); },
+  fit() {
+    this.rz = 0; const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio || 1, 1.5) * this.scale;
+    if (w < 2 || h < 2) return; const W = Math.max(2, Math.floor(w * pr)), H = Math.max(2, Math.floor(h * pr)); if (this.rt && this.rt.width === W && this.rt.height === H && !this.redo) return; this.redo = 0; this.r.setPixelRatio(pr); this.r.setSize(w, h, false);
     this.rt?.dispose(); this.rt2?.dispose();
     this.rt = new THREE.WebGLRenderTarget(W, H, { count: 2, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     this.rt.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedIntType); this.rt2 = new THREE.WebGLRenderTarget(W, H);
@@ -286,7 +288,7 @@ vec3 A=.5*(texture(tC,vU+D*(1./3.-.5)).rgb+texture(tC,vU+D*(2./3.-.5)).rgb),B=A*
   },
   tanH: 1.4, camYaw() { const e = this.cam.matrixWorld.elements; this.tanH = Math.tan(Math.min(1.35, Math.atan(Math.tan(this.cam.fov * Math.PI / 360) * this.cam.aspect) + .24)); return Math.atan2(-e[8], -e[10]); },
   render(focus) {
-    if (this.lost) return; const r = this.r, sc = this.sCam, s = U.uSun.value; r.info.reset(); if (this.shN++ % this.sh === 0 || IN !== this.shI || focus.distanceToSquared(this.shP) > 900) { this.shI = IN; this.shP.copy(focus);
+    if (this.lost) return; if (this.rz) this.fit(); const r = this.r, sc = this.sCam, s = U.uSun.value; r.info.reset(); if (this.shN++ % this.sh === 0 || IN !== this.shI || focus.distanceToSquared(this.shP) > 900) { this.shI = IN; this.shP.copy(focus);
     const tx = 124 / 2048, fx = Math.round(focus.x / 2) * 2, fz = Math.round(focus.z / 2) * 2;
     sc.position.set(fx + s.x * 220, focus.y + s.y * 220, fz + s.z * 220); sc.lookAt(fx, focus.y, fz); sc.updateMatrixWorld();
     U.uShM.value.multiplyMatrices(sc.projectionMatrix, sc.matrixWorldInverse);

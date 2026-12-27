@@ -111,7 +111,7 @@ const tm = t => `${t / 60 | 0}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 
 // ══ 현상 수배: 대형 몬스터 5마리 ══
 const WANTED = [
-  { k: 'crab', n: '집게 두목', x: 1183, z: 889, hp: 2900, sc: 3.1, dmg: 20, pay: 40, by: '고속도로 관리소', t: '다리 밑에서 통행료를 걷는다. 낼 돈이 없으면 차를 가져간다.', done: '통행료 상자에서 볼트가 삼백 개나 나왔어요. 다들 성실하게 냈네요.' },
+  { k: 'tow', n: '집게 두목', x: 1183, z: 889, hp: 2900, sc: 3.1, dmg: 20, pay: 40, by: '고속도로 관리소', t: '다리 밑에서 통행료를 걷는다. 낼 돈이 없으면 차를 가져간다.', done: '통행료 상자에서 볼트가 삼백 개나 나왔어요. 다들 성실하게 냈네요.' },
   { k: 'worm', n: '사구의 왕', x: 28, z: 1584, hp: 1300, sc: 2.1, dmg: 28, pay: 45, by: '사구 관측소', t: '지진계가 매일 같은 시각에 흔들린다. 지진이 아니라 산책이었다.', done: '모래가 조용해졌어요. 지진계가 심심해하겠는데요.' },
   { k: 'stalker', n: '그믐', x: -866, z: -63, hp: 2500, sc: 2.3, dmg: 25, pay: 45, by: '숲 순찰대', t: '달이 없는 밤에만 울었다. 요즘은 낮에도 운다. 혼자 보지 말 것.', done: '숲이 한숨을 쉰 것 같아요. 바람 소리겠지만요.' },
   { k: 'ray', n: '거울 날개', x: 351, z: -1545, hp: 2300, sc: 3.4, dmg: 18, pay: 50, by: '호수 연구소', t: '날개에 호수가 비친다. 아름답다고 다가간 배가 세 척 돌아오지 않았다.', done: '물결이 잔잔해졌어요. 이제 진짜 하늘만 비치네요.' },
@@ -194,8 +194,9 @@ const Arena = {
 // ══ 촬영 도감 ══
 const DEX = [
   ['strider', '스트라이더', '동물', '긴 다리로 천천히 걷는 초식 동물. 물을 마실 때는 무릎을 꿇는다.'], ['hopper', '뜀쥐', '동물', '두 발로 서서 망을 본다. 겁이 많지만 궁금한 건 못 참는다.'], ['fish', '거울 물고기', '동물', '등지느러미만 내놓고 헤엄치다 가끔 하늘을 확인하러 뛰어오른다.'], ['bird', '붉은 새', '동물', '한 마리가 날면 모두 난다. 누가 먼저 놀랐는지는 아무도 모른다.'], ['ray', '스카이레이', '동물', '구름 사이를 헤엄친다. 화가 나면 낮게 내려온다.'], ['seed', '떠다니는 씨앗', '식물', '바람을 타고 천 킬로미터를 간다. 내리고 싶은 곳에서만 내린다.'], ['colos', '거대 스트라이더', '동물', '등에 숲을 지고 걷는다. 나이는 테라포밍보다 많을지도 모른다.'],
-  ['pip', '꼬물이', '몬스터', '혼자서는 약하다. 그래서 혼자 다니지 않는다.'], ['blob', '젤로', '몬스터', '말랑한 몸으로 튀어 다닌다. 속에 든 것이 무엇인지는 묻지 말 것.'], ['crab', '크래블', '몬스터', '정비 드론과 게를 섞은 듯한 녀석. 거리를 두고 쏜다.'], ['stalker', '스토커', '몬스터', '빙빙 돌다가 덮친다. 등을 보이지 말 것.'], ['worm', '사구벌레', '몬스터', '모래 밑에서 발소리를 듣는다. 뛰어오를 때가 촬영할 때다.'], ['shell', '방패등', '몬스터', '앞은 단단하고 뒤는 무르다. 본인도 그 사실을 안다.'], ['lurk', '매복꾼', '몬스터', '바위인 척한다. 눈이 마주치면 이미 늦었다.'], ['golem', '서리 거인', '몬스터', '서리 평원에서 천천히 걷는다. 얼음 속에 오래된 기계가 보인다.'],
-  ['sentry', '순찰기', '기계', '돌아갈 기지가 없어도 순찰을 돈다.'], ['hauler', '짐꾼', '기계', '무엇을 나르는지 잊었지만 아직 나르고 있다.'], ['sweeper', '청소기', '기계', '화성의 모래를 전부 쓸 생각이다. 삼십사 년째.']];
+  ['pip', '꼬물이', '몬스터', '혼자서는 약하다. 그래서 혼자 다니지 않는다.'], ['blob', '젤로', '몬스터', '말랑한 몸으로 튀어 다닌다. 속에 든 것이 무엇인지는 묻지 말 것.'], ['crab', '크래블', '몬스터', '정비 드론과 게를 섞은 듯한 녀석. 거리를 두고 쏜다.'], ['stalker', '스토커', '몬스터', '빙빙 돌다가 덮친다. 등을 보이지 말 것.'], ['worm', '사구벌레', '몬스터', '모래 밑에서 발소리를 듣는다. 뛰어오를 때가 촬영할 때다.'], ['shell', '바위등', '몬스터', '앞은 단단하고 뒤는 무르다. 본인도 그 사실을 안다.'], ['lurk', '모래입', '몬스터', '바위인 척한다. 눈이 마주치면 이미 늦었다.'], ['golem', '서리 거인', '몬스터', '서리 평원에서 천천히 걷는다. 얼음 속에 오래된 기계가 보인다.'],
+  ['sentry', '순찰기', '기계', '돌아갈 기지가 없어도 순찰을 돈다.'], ['hauler', '짐꾼', '기계', '무엇을 나르는지 잊었지만 아직 나르고 있다.'], ['sweeper', '청소기', '기계', '화성의 모래를 전부 쓸 생각이다. 삼십사 년째.'],
+  ['tow', '견인게', '몬스터', '끊어진 고속도로의 견인차였다. 이제는 서 있는 것이면 뭐든 끌고 간다.'], ['hound', '폐차견', '몬스터', '차 문을 갑옷으로 입었다. 전조등이 켜지면 뛰라는 뜻이다.'], ['cliff', '돌날개', '몬스터', '벼랑 위를 돌다가 내리꽂는다. 겨눈 자리는 바꾸지 못한다.'], ['mush', '포자갓', '몬스터', '내려앉을 때마다 포자를 뿜는다. 갓 밑의 눈은 의외로 순하다.'], ['jelly', '물초롱', '몬스터', '물을 떠나 떠다니는 해파리. 밤이면 호수에 등불이 켜진다.'], ['wolf', '눈갈기', '몬스터', '고드름 갈기를 둘렀다. 뛰어내리면 얼음 조각이 튄다.'], ['bolt', '볼트벼룩', '몬스터', '정비하던 버릇이 남아 볼트만 보면 달려든다. 여럿이서.'], ['drone', '감시매', '몬스터', '발사장을 지킨다. 지킬 로켓이 하나뿐이라 더 열심이다.'], ['hcrab', '집게집', '몬스터', '무너진 집을 지고 다닌다. 다치면 문을 닫고 들어간다.']];
 const Photo = {
   sub: null, toggle(on = !G.pic) {
     if (on === !!G.pic) return; if (on && (IN || P.dead || G.tr || G.cine || G.talk || Race.on || Fight.a || G.step < 1)) return toast(IN ? '건물 안에서는 도감을 채울 수 없습니다' : '지금은 사진을 찍을 수 없습니다'); G.pic = on ? { fov: 38, cd: .3 } : null; document.body.classList.toggle('pic', on); cam.init = false; I.fire = I.alt = false; Snd.ui(); if (!on) { P.g.visible = true; if (P.v) P.v.g.visible = true; cam.fov = 62; }
@@ -205,7 +206,7 @@ const Photo = {
   find() {
     const o = R.cam.position; R.cam.getWorldDirection(_k1); const hf = R.cam.fov * Math.PI / 360; let b = null, bs = 1; const t = (k, x, y, z, r, id) => { const dx = x - o.x, dy = y - o.y, dz = z - o.z, l = Math.hypot(dx, dy, dz); if (l > 420 || l < .5) return; const a = Math.acos(clamp((dx * _k1.x + dy * _k1.y + dz * _k1.z) / l, -1, 1)), big = r / l / hf; if (big < .055 || a > Math.max(hf * .8 + Math.min(.3, r / l * .5), r / l * .7)) return; const s = a / hf - Math.min(1.2, big * .5); if (s < bs) { for (let i = 1; i < 9; i++) { const q = i / 9; if (l > r * 2 && o.y + dy * q < gY(o.x + dx * q, o.z + dz * q) - .4) return; } bs = s; b = k; } };
     for (const h of Fauna.herds) if (!h.off) for (const m of h.a) t(h.k, m.x, m.y + (h.k === 'strider' ? 6 * m.s : .5) + (m.j > 0 && h.k === 'hopper' ? m.j : 0), m.z, h.k === 'strider' ? 5 * m.s : .8); for (const f of Fauna.flocks) for (let i = 0; i < f.n; i++) { const q = f.b[i]; t('bird', q.x, q.y, q.z, 1); } for (const r of Fauna.rays) t('ray', r.x, r.y, r.z, 3.5 * r.s); for (const s of Fauna.seeds) t('seed', s.x, s.y, s.z, .6 * s.s); t('colos', Colos.x, Colos.g.position.y + 26, Colos.z, 30);
-    for (const e of E) if (e.hp > 0 && e.c.y > gY(e.c.x, e.c.z) - .3) t(e.k, e.c.x, e.c.y, e.c.z, e.d.r * e.s * 1.2); for (const m of Mach.l) if (m.g.visible) t(m.k, m.x, m.g.position.y + (m.k === 'hauler' ? 1.6 : .6), m.z, m.k === 'hauler' ? 2 : 1.1); return DEX.findIndex(d => d[0] === b);
+    for (const e of E) if (e.hp > 0 && e.c.y > gY(e.c.x, e.c.z) - .3) t(e.n, e.c.x, e.c.y, e.c.z, e.d.r * e.s * 1.2); for (const m of Mach.l) if (m.g.visible) t(m.k, m.x, m.g.position.y + (m.k === 'hauler' ? 1.6 : .6), m.z, m.k === 'hauler' ? 2 : 1.1); return DEX.findIndex(d => d[0] === b);
   },
   pre(dt) { const o = G.pic; if (!o) return; if (IN || P.dead || G.cine || G.talk || G.tr || Race.on) return this.toggle(false); o.cd -= dt; if (I.fire || o.want) { I.fire = false; o.want = 0; if (o.cd < 0) { o.cd = .7; o.shot = 1; } } },
   tick() {

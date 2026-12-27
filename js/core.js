@@ -84,14 +84,14 @@ in vec4 aC; in vec2 aX; out vec4 vC; out vec2 vX; out vec3 vN; out vec3 vW; out 
 #if MODE==1
 in vec3 aR; out vec3 vR;
 #endif
-uniform float uTime;
+out vec3 vS; uniform float uTime;
 void main(){
-  vec4 p=vec4(position,1.); vec3 n=normal; vC=aC; vX=aX; vO=position;
+  vec4 p=vec4(position,1.); vec3 n=normal; vS=vec3(0.); vC=aC; vX=aX; vO=position;
   #ifdef USE_INSTANCING
     vO=position*length(instanceMatrix[0].xyz)+instanceMatrix[3].xyz*.37;
     p=instanceMatrix*p; n=mat3(instanceMatrix)*n;
     #if MODE==4
-      float k=max(0.,position.y); p.x+=sin(uTime*1.8+instanceMatrix[3].x*.4+p.z*.15)*k*k*.13; p.z+=cos(uTime*1.3+instanceMatrix[3].z*.4)*k*k*.07;
+      vec4 p0=p; float k=max(0.,position.y); p.x+=sin(uTime*1.8+instanceMatrix[3].x*.4+p.z*.15)*k*k*.13; p.z+=cos(uTime*1.3+instanceMatrix[3].z*.4)*k*k*.07; vS=p0.xyz-p.xyz;
     #endif
   #endif
   #ifdef USE_INSTANCING_COLOR
@@ -104,7 +104,7 @@ void main(){
 }`;
 const FRAG = `
 layout(location=0) out vec4 oC; layout(location=1) out vec4 oN;
-in vec4 vC; in vec2 vX; in vec3 vN; in vec3 vW; in vec3 vO;
+in vec4 vC; in vec2 vX; in vec3 vN; in vec3 vW; in vec3 vO; in vec3 vS;
 #if MODE==1
 in vec3 vR;
 #endif
@@ -117,7 +117,8 @@ float shadowF(vec3 w,vec3 n){
   // 3x3 이중선형 PCF 후 임계값 → 매끈한 경계의 카툰 그림자
   vec2 q=c.xy*2048.-.5,b=floor(q),f=q-b; float s=0.,z=c.z-.0008;
   for(int j=-1;j<=2;j++)for(int i=-1;i<=2;i++){float wx=i==-1?1.-f.x:i==2?f.x:1.,wy=j==-1?1.-f.y:j==2?f.y:1.; s+=wx*wy*step(z,texelFetch(uSh,ivec2(b)+ivec2(i,j),0).r);}
-  return smoothstep(.36,.64,s/9.);
+  // 그림자 범위 끝에서는 서서히 옅어진다 (툭 끊기거나 튀어나오지 않게)
+  vec2 e=abs(c.xy-.5)*2.; return mix(smoothstep(.3,.7,s/9.),1.,smoothstep(.78,.97,max(e.x,e.y)));
 }
 // 오브젝트 공간에서 표면 결: 얼룩 · 벗겨짐 · 긁힌 자국 · 짧은 펜 선
 vec2 triUV(vec3 p,vec3 n){vec3 a=abs(n);return a.y>a.x&&a.y>a.z?p.xz:a.x>a.z?p.zy:p.xy;}
@@ -188,7 +189,7 @@ void main(){
   oC=vec4(cc,1.); oN=vec4(n*.5+.5,.02); return;
 #endif
   float ndl=dot(n,uSun); float sh=1.;
-  if(dist<130.) sh=shadowF(vW,n);
+  if(dist<130.) sh=shadowF(vW+vS,n); // 흔들리는 풀은 흔들리기 전 자리의 그림자를 쓴다
   float lit=smoothstep(.04,.09,ndl)*sh; float mid=smoothstep(.42,.47,ndl);
   float ish=lit; vec3 col; if(uIn>.5){
     // 실내: 어두운 바탕 + 끊어지는 빛 웅덩이(전등 8개) + 래티의 손전등 + 천장 구멍으로 드는 햇빛
@@ -218,8 +219,9 @@ const MAT = { std: mkMat(0), dbl: mkMat(0, { side: THREE.DoubleSide }), terrain:
 function mesh(geo, mat = MAT.std, shadow = true) { const m = new THREE.Mesh(geo, mat); if (shadow) m.layers.enable(1); return m; }
 
 // ── 렌더 파이프라인: 그림자 → (색+노멀+깊이) → 잉크 라인 합성 → FXAA ──
+const _sx = new THREE.Vector3(), _sy = new THREE.Vector3(), _sz = new THREE.Vector3(), _sd = new THREE.Vector3();
 const R = {
-  scale: 1, lm: 1, fm: 1, sh: 1, shN: 0, shP: new THREE.Vector3(1e9, 0, 0), hurt: 0, boost: 0, fade: 0,
+  scale: 1, lm: 1, fm: 1, shP: new THREE.Vector3(1e9, 0, 0), hurt: 0, boost: 0, fade: 0,
   init(canvas) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     r.autoClear = true; r.setClearColor(0, 0); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.info.autoReset = false;
@@ -288,9 +290,11 @@ vec3 A=.5*(texture(tC,vU+D*(1./3.-.5)).rgb+texture(tC,vU+D*(2./3.-.5)).rgb),B=A*
   },
   tanH: 1.4, camYaw() { const e = this.cam.matrixWorld.elements; this.tanH = Math.tan(Math.min(1.35, Math.atan(Math.tan(this.cam.fov * Math.PI / 360) * this.cam.aspect) + .24)); return Math.atan2(-e[8], -e[10]); },
   render(focus) {
-    if (this.lost) return; if (this.rz) this.fit(); const r = this.r, sc = this.sCam, s = U.uSun.value; r.info.reset(); if (this.shN++ % this.sh === 0 || IN !== this.shI || focus.distanceToSquared(this.shP) > 900) { this.shI = IN; this.shP.copy(focus);
-    const tx = 124 / 2048, fx = Math.round(focus.x / 2) * 2, fz = Math.round(focus.z / 2) * 2;
-    sc.position.set(fx + s.x * 220, focus.y + s.y * 220, fz + s.z * 220); sc.lookAt(fx, focus.y, fz); sc.updateMatrixWorld();
+    if (this.lost) return; if (this.rz) this.fit(); const r = this.r, sc = this.sCam, s = U.uSun.value; r.info.reset(); // 그림자는 매 장면 새로 그린다. 격자를 그림자 한 칸 단위로만 옮겨 움직일 때 가장자리가 지지직거리지 않게 한다
+    { const C = this.shP, tx = 96 / 2048, z = _sz.copy(s).normalize(), x = _sx.set(0, 1, 0).cross(z).normalize(), y = _sy.crossVectors(z, x); _sd.copy(focus).sub(C); if (_sd.lengthSq() > 3600) C.copy(focus);
+    // 중심에서 2 m 넘게 벗어났을 때만 칸 단위로 옮긴다. 해는 늘 이 중심을 축으로 돌아서 서 있을 때도 격자가 튀지 않는다
+    else if (_sd.lengthSq() > 4) { const u = Math.round(_sd.dot(x) / tx) * tx, v = Math.round(_sd.dot(y) / tx) * tx, w = _sd.dot(z); C.addScaledVector(x, u).addScaledVector(y, v).addScaledVector(z, w); }
+    sc.matrix.makeBasis(x, y, z); sc.quaternion.setFromRotationMatrix(sc.matrix); sc.position.copy(C).addScaledVector(z, 220); sc.updateMatrixWorld();
     U.uShM.value.multiplyMatrices(sc.projectionMatrix, sc.matrixWorldInverse);
     this.scene.overrideMaterial = this.sMat; r.setRenderTarget(this.sRT); r.render(this.scene, sc); this.scene.overrideMaterial = null; }
     r.setRenderTarget(this.rt); r.render(this.scene, this.cam);

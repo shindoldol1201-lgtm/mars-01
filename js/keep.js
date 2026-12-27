@@ -19,11 +19,11 @@ function fell() { if (Net.on || Opt.d.df === 0 || Opt.told) return; const L = Op
 
 // ── 화면 속도: 느리면 한 단계씩 가볍게, 여유가 있으면 다시 또렷하게 ──
 // s 해상도, lm 자세한 모델을 쓰는 거리, fm 작은 소품이 보이는 거리, sh 그림자를 몇 장면마다 그리는지
-const QLV = [{ s: 1, lm: 1, fm: 1, sh: 1 }, { s: .86, lm: .8, fm: .9, sh: 1 }, { s: .72, lm: .62, fm: .78, sh: 2 }, { s: .6, lm: .48, fm: .66, sh: 2 }, { s: .5, lm: .36, fm: .55, sh: 3 }];
+const QLV = [{ s: 1, lm: 1, fm: 1 }, { s: .86, lm: .8, fm: .9 }, { s: .72, lm: .62, fm: .78 }, { s: .6, lm: .48, fm: .66 }, { s: .5, lm: .36, fm: .55 }];
 const Perf = {
   lv: 0, auto: true, acc: 0, n: 0, good: 0, ceil: 0, floor: 0, t: 0, trial: null,
-  set(o) { R.scale = o.s; R.lm = o.lm; R.fm = o.fm; R.sh = o.sh; if (R.renderReady) { R.resize(); World.last && World.last.set(1e9, 0, 0); } },
-  pick(q, boot) { this.auto = q === 0; if (q) this.set([null, QLV[3], { s: 1, lm: 1, fm: 1, sh: 1 }, { s: 1.33, lm: 1.35, fm: 1.2, sh: 1 }][q]); else { this.lv = Opt.d.lv ?? (matchMedia('(pointer:coarse)').matches ? 1 : 0); this.reset(); this.set(QLV[this.lv]); } },
+  set(o) { R.scale = o.s; R.lm = o.lm; R.fm = o.fm; if (R.renderReady) { R.resize(); World.last && World.last.set(1e9, 0, 0); } },
+  pick(q, boot) { this.auto = q === 0; if (q) this.set([null, QLV[3], { s: 1, lm: 1, fm: 1 }, { s: 1.33, lm: 1.35, fm: 1.2 }][q]); else { this.lv = Opt.d.lv ?? (matchMedia('(pointer:coarse)').matches ? 1 : 0); this.reset(); this.set(QLV[this.lv]); } },
   reset() { this.acc = this.n = this.good = 0; this.trial = null; }, to(l) { this.lv = l; this.set(QLV[l]); this.acc = this.n = 0; Opt.put('lv', l); },
   // 2초마다 평균을 본다. 낮춰도 빨라지지 않으면 화면 탓이 아니므로 (절전 모드의 30장면 등) 되돌린다
   tick(raw) {

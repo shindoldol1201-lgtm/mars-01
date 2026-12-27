@@ -115,6 +115,8 @@ function H(x, z) {
 const nrm = (x, z, o, e = 1.2) => o.set(H(x - e, z) - H(x + e, z), 2 * e, H(x, z - e) - H(x, z + e)).normalize();
 
 // ── 소품 정의: r=충돌 반경, far=그리는 거리, lod=고품질 거리 ──
+// 모양대로 막는 물체. 숫자: 길에서 이만큼 떨어진 것만 막는다 (0 은 언제나)
+const SOLID = { rockA: 0, rockB: 0, rockC: 0, hoodoo: 0, cactus: 0, ribs: 15, mesaA: 0, mesaB: 0, mesaC: 0, spire: 0, arch: 0, treeA: 0, treeB: 0, treeC: 0, shroom: 0, crystal: 0, ice: 0, snowrock: 0, pine: 0, panel: 9, pipe: 0, container: 0, mast: 0, lamp: 0, wreck: 0, barrier: 0, solar: 0, silo: 0, dome: 0, bridge: 0 }, _vb = {};
 const PROP = {
   pebble: { far: 150, lod: 26 }, scrap: { far: 170, lod: 34 }, bush: { far: 210, lod: 36, sway: 1 }, grass: { far: 78, lod: 20, sway: 1 }, flower: { far: 100, lod: 24, sway: 1 }, fern: { far: 130, lod: 30, sway: 1 }, reed: { far: 170, lod: 30, water: 1, sway: 1 }, lily: { far: 200, lod: 34, water: 2 },
   rockA: { r: 1, h: 1.2 }, rockB: { r: .8, h: 2.1 }, rockC: { r: 1.35, h: .7 }, hoodoo: { r: 1, h: 5 }, succ: { far: 190, lod: 40 }, cactus: { r: .5, h: 3, far: 380 }, ribs: { lod: 160 },
@@ -131,7 +133,7 @@ const World = {
     this.scene = scene; this.tg = new THREE.Group(); scene.add(this.tg);
     for (const k in PROP) {
       const P = PROP[k]; P.far = P.far || 880; P.lod = P.lod || (P.big ? 230 : 95); P.im = [];
-      for (const L of [0, 1, 2]) { const g = GEO[k + '.body' + (L ? '@' + L : '')] || GEO[k + '.body@1'] || GEO[k + '.body']; P.im.push(this.mkInst(g, P.sway ? MAT.sway : MAT.std, 64, !L)); }
+      for (const L of [0, 1, 2]) { const g = GEO[k + '.body' + (L ? '@' + L : '')] || GEO[k + '.body@1'] || GEO[k + '.body']; P.im.push(this.mkInst(g, P.sway ? MAT.sway : MAT.std, 64, L < 2)); }
     }
     // 물
     this.water = mesh(new THREE.PlaneGeometry(2600, 2600).rotateX(-Math.PI / 2), MAT.water, false); this.water.geometry.setAttribute('aC', new THREE.Float32BufferAttribute(new Float32Array(16).fill(0), 4)); this.water.geometry.setAttribute('aX', new THREE.Float32BufferAttribute([.1, 1, .1, 1, .1, 1, .1, 1], 2)); scene.add(this.water);
@@ -169,7 +171,7 @@ void main(){vec3 d=normalize(vD);float y=d.y;vec3 c=mix(uFog,uMid,smoothstep(.0,
       const n = b === 4 ? pick0(r, ['mesaA', 'mesaC', 'arch']) : b === 5 ? pick0(r, ['spire', 'arch', 'mesaB']) : pick0(r, ['mesaA', 'mesaB', 'mesaC', 'mesaB']);
       put(n, x, z, lerp(4, 10, r()) * (n === 'spire' ? 2 : 1), -10);
     }
-    for (const [x, z, k] of TOWERS) { put('ftower', x, z, k, H(x, z) - 3); this.statics.push({ x, z, r: 15.5 * k, y: H(x, z) + 90 * k }); }
+    for (const [x, z, k] of TOWERS) { put('ftower', x, z, k, H(x, z) - 3); { const g = new THREE.Object3D(); g.position.copy(this.lm.at(-1).position); g.rotation.copy(this.lm.at(-1).rotation); g.scale.setScalar(k); g.updateMatrixWorld(true); this.statics.push(Solid.put(Solid.prep('ftower'), g.matrixWorld)); } }
   },
   // ── 청크 ──
   build(cx, cz, hi) {
@@ -195,6 +197,7 @@ void main(){vec3 d=normalize(vD);float y=d.y;vec3 c=mix(uFog,uMid,smoothstep(.0,
       const P = PROP[n]; _q.setFromEuler(_e.set(0, ry, 0)); if (tilt) { nrm(x, z, nn, 2.5); q2.setFromUnitVectors(up, nn); const id = new THREE.Quaternion(); q2.slerp(id, 1 - tilt); _q.premultiply(q2); }
       _m.compose(_v.set(x, y, z), _q, _s.set(s, s * lerp(.88, 1.14, r()), s)); const t = tint || [lerp(.92, 1.06, r()), lerp(.92, 1.06, r()), lerp(.92, 1.06, r())];
       out.push({ n, x, z, m: _m.toArray(), c: t });
+      if (SOLID[n] !== undefined) { if (!SOLID[n] || roadD(x, z) > SOLID[n]) { const c = Solid.put(Solid.prep(n), _m); c.x = x; c.z = z; cols.push(c); } return; }
       if (P.r) cols.push({ x, z, r: P.r * s, y: y + P.h * s }); if (P.legs) for (const k of [-1, 1]) cols.push({ x: x + Math.cos(ry) * 14 * s * k, z: z - Math.sin(ry) * 14 * s * k, r: 4.6 * s, y: y + 8 * s });
       if (P.pil) for (const a of [-2.8, 2.8]) for (const b of [-8, 7]) cols.push({ x: x + Math.cos(ry) * a + Math.sin(ry) * b, z: z - Math.sin(ry) * a + Math.cos(ry) * b, r: 1.15, y: y + 8 });
     };
@@ -205,7 +208,7 @@ void main(){vec3 d=normalize(vD);float y=d.y;vec3 c=mix(uFog,uMid,smoothstep(.0,
         for (let i = 0; i < k; i++) {
           const x = x0 + r() * CH, z = z0 + r() * CH, s = lerp(a, b, r() * r()), y = H(x, z), rd = roadD(x, z); let ry = r() * TAU;
           if (rd < (P.r || (P.legs ? 6 : 0)) * s + (P.r ? 9 : 5.5) && !(P.legs && rd < 5)) continue; if (P.far < 300 && Math.max(Math.abs(x), Math.abs(z)) > 2040) continue;
-          if (P.legs && rd < 12) ry = nearRoad(x, z).ry;
+          if (P.legs && rd < 12) ry = nearRoad(x, z).ry; if (P.legs && [-14, 14].some(k => roadD(x + Math.cos(ry) * k * s, z - Math.sin(ry) * k * s) < 4.6 * s + 4)) { for (let q = 0; q < 4; q++) r(); continue; } // 다리가 길을 막는 아치는 세우지 않는다
           let bad = false; for (const t of FLATS) if (Math.hypot(x - t.x, z - t.z) < t.r * .95 + (P.r || 0) * s) bad = true; if (P.r && Math.hypot(x - CR.x, z - CR.z) < 104 + P.r * s) bad = true; if (P.r) for (const t of TOWERS) if (Math.hypot(x - t[0], z - t[1]) < 17 * t[2] + P.r * s) bad = true; if (bad) continue;
           if (P.water === 2) { if (y > -.6) continue; } else if (P.water) { if (y > .8 || y < -1.7) continue; } else if (y < .7) { if (!(P.big && y > -4)) continue; }
           if (!P.big && !P.water && !P.sway) { nrm(x, z, nn, 1.5); if (nn.y < .82) continue; }
@@ -255,7 +258,7 @@ void main(){vec3 d=normalize(vD);float y=d.y;vec3 c=mix(uFog,uMid,smoothstep(.0,
     this.last.copy(p); const L = {}; for (const k in PROP) L[k] = [[], [], []]; const cy = this.yaw = R.camYaw(), fx = Math.sin(cy), fz = Math.cos(cy), ex = R.cam.position.x, ez = R.cam.position.z, all = this.wide || G.state !== 'play';
     for (const c of this.chunks.values()) { const dx = Math.max(Math.abs(c.cx * CH + 80 - p.x) - 80, 0), dz = Math.max(Math.abs(c.cz * CH + 80 - p.z) - 80, 0), cd = Math.hypot(dx, dz); for (const A of [c.out, c.sm]) if (A) for (const o of A) { const P = PROP[o.n], far = P.big ? P.far : P.far * R.fm, lod = P.lod * R.lm; if (cd > far) continue; const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < far) { if (!all && d > 58) { const qx = o.x - ex, qz = o.z - ez, f = qx * fx + qz * fz, sd = Math.abs(qx * fz - qz * fx); if (sd > f * R.tanH + 34 + (P.big ? 14 : 0)) continue; } L[o.n][d < lod ? 0 : d < lod * 2.1 ? 1 : 2].push(o); } } }
     for (const k in PROP) for (const l of [0, 1, 2]) {
-      const P = PROP[k], A = L[k][l]; let im = P.im[l]; if (A.length > im.instanceMatrix.count) { this.scene.remove(im); im.dispose(); im = P.im[l] = this.mkInst(im.geometry, im.material, Math.ceil(A.length * 1.4), !l); }
+      const P = PROP[k], A = L[k][l]; let im = P.im[l]; if (A.length > im.instanceMatrix.count) { this.scene.remove(im); im.dispose(); im = P.im[l] = this.mkInst(im.geometry, im.material, Math.ceil(A.length * 1.4), l < 2); }
       im.count = A.length; im.visible = A.length > 0; const M_ = im.instanceMatrix.array, C = im.instanceColor.array; for (let i = 0; i < A.length; i++) { M_.set(A[i].m, i * 16); C.set(A[i].c, i * 3); } im.instanceMatrix.needsUpdate = im.instanceColor.needsUpdate = true;
     }
   },
@@ -280,12 +283,13 @@ void main(){vec3 d=normalize(vD);float y=d.y;vec3 c=mix(uFog,uMid,smoothstep(.0,
     if (n) { this.last.x = 1e9; if (!quiet) { Snd.boom(.6); G.shake = Math.max(G.shake, .35); G.hs = Math.max(G.hs || 0, .05); } } return n;
   },
   // 원기둥 충돌: pos 를 밀어내고 부딪힌 깊이를 반환
-  collide(pos, r) {
+  collide(pos, r, hi = 2.1) {
     if (IN) return IN.collide(pos, r);
     let hit = 0; const cx = Math.floor(pos.x / CH), cz = Math.floor(pos.z / CH);
-    const test = c => { if (pos.y > c.y) return; if (c.hw) { const dx = pos.x - c.x, dz = pos.z - c.z; if (Math.abs(dx) + Math.abs(dz) > (c.r + r) * 1.5) return; const u = dx * c.c - dz * c.s, v = dx * c.s + dz * c.c, qx = clamp(u, -c.hw, c.hw), qz = clamp(v, -c.hd, c.hd); let eu = u - qx, ev = v - qz; const d = Math.hypot(eu, ev); if (d >= r) return; if (d > 1e-4) { eu *= (r - d) / d; ev *= (r - d) / d; } else if (c.hw - Math.abs(u) < c.hd - Math.abs(v)) { eu = Math.sign(u || 1) * (c.hw + r - Math.abs(u)); ev = 0; } else { ev = Math.sign(v || 1) * (c.hd + r - Math.abs(v)); eu = 0; } pos.x += eu * c.c + ev * c.s; pos.z += -eu * c.s + ev * c.c; hit = Math.max(hit, r - d); return; } const dx = pos.x - c.x, dz = pos.z - c.z, R_ = c.r + r, d2 = dx * dx + dz * dz; if (d2 < R_ * R_ && d2 > 1e-6) { const d = Math.sqrt(d2), k = (R_ - d) / d; pos.x += dx * k; pos.z += dz * k; hit = Math.max(hit, R_ - d); } };
+    const test = c => { if (pos.y > c.y) return; if (c.sh) { if (Math.abs(pos.x - c.x) < c.r + r && Math.abs(pos.z - c.z) < c.r + r) hit = Math.max(hit, Solid.push(c, pos, r, .5, hi)); return; } if (c.hw) { const dx = pos.x - c.x, dz = pos.z - c.z; if (Math.abs(dx) + Math.abs(dz) > (c.r + r) * 1.5) return; const u = dx * c.c - dz * c.s, v = dx * c.s + dz * c.c, qx = clamp(u, -c.hw, c.hw), qz = clamp(v, -c.hd, c.hd); let eu = u - qx, ev = v - qz; const d = Math.hypot(eu, ev); if (d >= r) return; if (d > 1e-4) { eu *= (r - d) / d; ev *= (r - d) / d; } else if (c.hw - Math.abs(u) < c.hd - Math.abs(v)) { eu = Math.sign(u || 1) * (c.hw + r - Math.abs(u)); ev = 0; } else { ev = Math.sign(v || 1) * (c.hd + r - Math.abs(v)); eu = 0; } pos.x += eu * c.c + ev * c.s; pos.z += -eu * c.s + ev * c.c; hit = Math.max(hit, r - d); return; } const dx = pos.x - c.x, dz = pos.z - c.z, R_ = c.r + r, d2 = dx * dx + dz * dz; if (d2 < R_ * R_ && d2 > 1e-6) { const d = Math.sqrt(d2), k = (R_ - d) / d; pos.x += dx * k; pos.z += dz * k; hit = Math.max(hit, R_ - d); } };
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const c = this.chunks.get((cx + i) + ',' + (cz + j)); if (c) for (const q of c.cols) test(q); }
     for (const q of this.statics) if (!q.co || Net.on) test(q); for (const q of Fauna.cols) test(q);
+    for (const k of VK) { const v = Vs[k], b = VBOX[k]; if (!v || v === P.v || b[2] < 1 || k === 'board' || k === 'kick' || Math.abs(v.pos.x - pos.x) > 9 || Math.abs(v.pos.z - pos.z) > 9 || pos.y < v.pos.y - 4) continue; _vb.x = v.pos.x; _vb.z = v.pos.z; _vb.hw = b[0]; _vb.hd = b[1]; _vb.r = b[0] + b[1]; _vb.c = Math.cos(v.yaw); _vb.s = Math.sin(v.yaw); _vb.y = v.pos.y + b[2]; test(_vb); }
     const L = HALF - 25; if (Math.abs(pos.x) > L) { pos.x = clamp(pos.x, -L, L); hit = 1; } if (Math.abs(pos.z) > L) { pos.z = clamp(pos.z, -L, L); hit = 1; } return hit;
   }
 };

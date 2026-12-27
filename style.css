@@ -122,3 +122,5 @@ body:not(.robo) #fgt{opacity:0!important}
 .touch #spd{display:block;left:max(12px,env(safe-area-inset-left));right:auto;top:calc(max(12px,env(safe-area-inset-top)) + 104px);bottom:auto;width:104px;text-align:center;font-size:14px}.touch #spd b{font-size:26px}.touch #ttips{top:164px}@media(max-aspect-ratio:1/1){.touch #ttips{top:200px}}
 @media(max-aspect-ratio:1/1){.touch #sub{top:calc(156px + env(safe-area-inset-top))}}
 body:has(#ring.on) #banner{top:max(19%,118px)}
+
+#ret .q{fill:none;stroke:#f1d39a;stroke-width:3;stroke-dasharray:var(--q,0) 1;opacity:0;transition:opacity .2s;transform:rotate(-90deg);transform-origin:center}#ret.warm .q{opacity:.9}#ret.ovh .q{stroke:#d9553f;opacity:1}

@@ -195,7 +195,7 @@ function driveHeli(v, dt, inp) {
   const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), mx = low && !mv ? 0 : d.speed * (bo ? 1.45 : 1) * thr, k = 1 - Math.exp(-(low && !thr ? 6 : thr ? d.acc * (bo ? 1.5 : 1) : .9) * dt), grip = 1 - Math.exp(-(low ? 6 : 2) * dt), fw = v.vel.x * fx + v.vel.z * fz, sd = v.vel.x * fz - v.vel.z * fx, nf = lerp(fw, mx, k), ns = lerp(sd, 0, grip);
   v.vel.x = fx * nf + fz * ns; v.vel.z = fz * nf - fx * ns; v.sp = Math.hypot(v.vel.x, v.vel.z);
   let gh = g0; for (const t of [.5, 1.1, 1.8]) gh = Math.max(gh, gY(v.pos.x + v.vel.x * t, v.pos.z + v.vel.z * t)); // 앞쪽 땅까지 살핀다
-  const h = v.pos.y - gh, top = Story.h ? 7 : G.boss ? 34 : FLY_TOP, y0 = v.pos.y; let vy = !fl ? -2 : up ? 13 : v.land ? -clamp((v.pos.y - g0) * .8, 1.6, 9) : dn ? -clamp((v.pos.y - g0) * 1.4, 2, 12) : 0; if (fl && !v.land && !dn && (mv || !low && v.sp > 4)) vy = Math.max(vy, clamp((6 - h) * 1.8, 0, 16)); vy = Math.min(vy, (g0 + top - v.pos.y) * 1.4); if (vy < -14) vy = -14;
+  const h = v.pos.y - gh, top = Story.h ? 7 : G.boss ? 20 : FLY_TOP, y0 = v.pos.y; let vy = !fl ? -2 : up ? 13 : v.land ? -clamp((v.pos.y - g0) * .8, 1.6, 9) : dn ? -clamp((v.pos.y - g0) * 1.4, 2, 12) : 0; if (fl && !v.land && !dn && (mv || !low && v.sp > 4)) vy = Math.max(vy, clamp((6 - h) * 1.8, 0, 16)); vy = Math.min(vy, (g0 + top - v.pos.y) * 1.4); if (vy < -14) vy = -14;
   v.vel.y = damp(v.vel.y, vy, vy > v.vel.y ? 3 : 2.6, dt); const wy = v.vel.y; v.vel.y = 0; moveSolid(v, dt); v.vel.y = wy; v.pos.y += wy * dt;
   const mn = Math.max(gY(v.pos.x, v.pos.z), Solid.floor(v.pos.x, y0 + .3, v.pos.z, 0)) + d.hover; if (v.pos.y < mn) { if (wy < -7) { G.shake = Math.max(G.shake, .2); Snd.hit(); } v.pos.y = mn; if (v.vel.y < 0) v.vel.y = 0; }
   v.air = v.pos.y - mn; if (v.air < .3 && !(v.sp > 3) && H(v.pos.x, v.pos.z) >= 0) nrm(v.pos.x, v.pos.z, _u, d.r); else _u.copy(UP); v.n.lerp(_u, 1 - Math.exp(-5 * dt)).normalize();
@@ -275,7 +275,10 @@ function killE(e, i) { G.scene.remove(e.g); if (e.ex) for (const m of e.ex) m.re
 function hurtE(e, dmg, at) {
   if (e.net) return Net.hit(e, dmg, at); if (Net.on) Net.tally(e, dmg);
   if (e.hp <= 0 || ((e.k === 'boss' || e.k === 'giant') && e.shield)) { if (e.shield) { Snd.tone(900, .1, 'sine', .05); } return; }
-  if (e.k === 'giant') { dmg *= e.weak || 1; if (e.hp - dmg <= 0) return Boss.fall(e); }
+  if (e.k === 'giant' || e.k === 'boss') { dmg *= Boss.mod(e, at, dmg); if (dmg <= 0) return; }
+  if (e.k === 'giant') { if (e.hp - dmg <= 0) return Boss.fall(e); }
+  // 멀리서 맞으면 곁에 있던 무리까지 함께 달려든다
+  if (!IN && !Net.on && e.aggro < 1 && !e.tag && P.pos.distanceTo(e.pos) > 34) for (const o of E) if (o !== e && !o.tag && o.pos.distanceTo(e.pos) < 45) o.aggro = Math.max(o.aggro, 12);
   e.hp -= dmg; e.fl = 1; e.aggro = 12; G.tgt = e; G.tgtT = 2.5; Snd.hit();
   if (e.k === 'boss' && e.hp < e.max * .06) { e.hp = e.max * .06; Story.yield_(e); return; }
   if (e.hp <= 0) { FX.boom(e.c, e.s * (e.k === 'golem' ? 2 : e.k === 'boss' ? 4 : 1.1), e.k === 'boss'); Snd.boom(e.k === 'boss' ? 1.4 : .8); G.kills++; const c = { blob: '#c9869a', stalker: '#8b6aa5', ray: '#6f96b8', golem: '#c8d8ea', worm: '#c08a66', pip: '#4f9c96', shell: '#8a5a6a', lurk: '#9c5a72' }[e.k], c1 = e.d.col || c; if (c1) for (let q = 0; q < 14; q++) FX.add('a', e.c.x, e.c.y, e.c.z, rand(-6, 6), rand(2, 9), rand(-6, 6), rand(.12, .34) * e.s, rand(.6, 1.2), c1, { g: 16, grow: .5, drag: .6 }); G.onKill(e); }
@@ -290,6 +293,7 @@ function updateE(dt) {
 function mobTick(e, i, dt) {
     const d = e.d, p = e.g.p;
     const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, dist = Math.hypot(dx, dz) || 1, ux = dx / dist, uz = dz / dist; if (dist > 260 && !e.tag) { killE(e, i); return; } if (dist > 400) return;
+    if (e.dgT > 0) { e.dgT -= dt; e.pos.x += e.dgx * 17 * dt; e.pos.z += e.dgz * 17 * dt; World.collide(e.pos, d.r * e.s); } else if (e.dgT !== undefined) e.dgT -= dt;
     e.t += dt; e.cd -= dt; e.fl = Math.max(0, e.fl - dt * 7); e.mat.uniforms.uFlash.value = e.fl * .75; if (dist < 46 && !P.dead && !G.cine) e.aggro = Math.max(e.aggro, 3); e.aggro -= dt; if (IN && (e.lt_ = (e.lt_ ?? 0) - dt) < 0) { e.lt_ = .3; e.eye = IN.see(e.pos, P.pos); } const on = e.aggro > 0 && !P.dead && !G.cine && (!IN || e.eye); if (on && dist < 60 && e.k !== 'node' && e.k !== 'nest' && !Mob.hidden(e)) G.fight = 2;
     const touch = (r, m = 1) => { if (Math.abs(P.pos.y + 1 - e.c.y) < 3 + r * .5 && dist < r + (P.v ? P.v.d.r : .5) && !(e.tc > 0)) { e.tc = 1; hurtP(d.dmg * m, e.pos, e); } }; e.tc = (e.tc || 0) - dt; if (e.fz && Fight.foe(e, dt, dist)) return;
     if (Mob[e.k]) { if (Mob[e.k](e, dt, on, dist, ux, uz, touch)) return; }
@@ -339,9 +343,12 @@ function mkShot(from, v, o) { return { p: from.clone(), v, life: 3, t: 0, r: .14
 function eshot(from, sp, dmg, col, r, spl = 0) { const tv = P.v ? P.v.vel : P.vel; _v.set(P.pos.x, P.pos.y + 1, P.pos.z); const t = _v.distanceTo(from) / sp * .55; _v.x += tv.x * t; _v.z += tv.z * t; const s = mkShot(from, _v.clone().sub(from).normalize().multiplyScalar(sp), { en: 1, dmg, col, r, spl }); G.shots.push(s); return s; }
 // 결투 상대는 얼음 갑옷 때문에 총이 절반만 통한다. 비틀거릴 때는 그대로 들어간다
 const gunK = e => e.gd > 0 ? .15 : (e.tag === 'guard' || e.tag === 'arena') && !e.fz ? .5 : 1;
+// 멀리서 날아온 미사일은 날랜 적이 옆으로 뛰어 피한다. 가까이에서 쏘면 피할 틈이 없다
+const AGILE = { blob: .45, crab: .5, stalker: .7, ray: .6, pip: .55 };
+function dodge(s) { for (const e of E) { const k = AGILE[e.k]; if (!k || e.hp <= 0 || e.fz) continue; const dx = e.c.x - s.p.x, dz = e.c.z - s.p.z; if (dx * dx + dz * dz > 170 || Math.abs(e.c.y - s.p.y) > 5 || dx * s.v.x + dz * s.v.z < 0) continue; s.dg = 1; if (P.pos.distanceTo(e.pos) < 30 || Math.random() > k || e.dgT > 0) return; s.home = 0; const l = Math.hypot(s.v.x, s.v.z) || 1, q = Math.random() < .5 ? 1 : -1; e.dgT = .34; e.dgx = s.v.z / l * q; e.dgz = -s.v.x / l * q; e.aggro = 12; FX.dust(e.pos.x, e.pos.y, e.pos.z, G.dustC(), 4, 3, .35); Snd.jump(); return; } }
 function updateShots(dt) {
   const S = G.shots; for (let i = S.length - 1; i >= 0; i--) {
-    const s = S[i]; if (!s) continue; s.t += dt; if (s.home) { let tx, ty, tz, ok = 0; if (s.en) { const q = s.tp ? s.tp.P.pos : P.pos; tx = q.x; ty = q.y + 1; tz = q.z; ok = 1; } else if (s.tg && !s.tg.dead) { tx = s.tg.c.x; ty = s.tg.c.y; tz = s.tg.c.z; ok = 1; } if (ok) { const sp = s.v.length(); _to.set(tx - s.p.x, ty - s.p.y, tz - s.p.z).normalize().multiplyScalar(sp); s.v.lerp(_to, 1 - Math.exp(-s.home * dt)).normalize().multiplyScalar(sp); } }
+    const s = S[i]; if (!s) continue; s.t += dt; if (!s.en && s.spl && !s.dg && !IN && !Net.on) dodge(s); if (s.home) { let tx, ty, tz, ok = 0; if (s.en) { const q = s.tp ? s.tp.P.pos : P.pos; tx = q.x; ty = q.y + 1; tz = q.z; ok = 1; } else if (s.tg && !s.tg.dead) { tx = s.tg.c.x; ty = s.tg.c.y; tz = s.tg.c.z; ok = 1; } if (ok) { const sp = s.v.length(); _to.set(tx - s.p.x, ty - s.p.y, tz - s.p.z).normalize().multiplyScalar(sp); s.v.lerp(_to, 1 - Math.exp(-s.home * dt)).normalize().multiplyScalar(sp); } }
     if (s.flat !== undefined && s.p.y < s.flat) { s.p.y = s.flat; s.v.y = 0; } if (s.g) s.v.y -= s.g * dt; let hit = s.t > s.life ? 2 : 0; const n = Math.max(1, Math.ceil(s.v.length() * dt / 1.2)), h = dt / n;
     for (let k = 0; k < n && !hit; k++) {
       if (IN) { _is.copy(s.p); _it.copy(s.p).addScaledVector(s.v, h); const c = IN.clip(_is, _it, .04, true, .12); s.p.lerpVectors(_is, _it, c); if (c < 1) { hit = 1; if (!s.en) for (const e of IN.edges.values()) if (e.t === 'i' && e.p && Math.hypot(e.p.x - s.p.x, e.p.z - s.p.z) < 2 && Math.abs(e.p.y + 1.5 - s.p.y) < 2.6) { e.hp -= s.dmg; if (e.hp <= 0) IN.melt(e); else Snd.tone(1400, .08, 'triangle', .08); } break; } } else { s.p.addScaledVector(s.v, h); if (s.p.y < gY(s.p.x, s.p.z)) { hit = 1; break; } if (Solid.inside(s.p)) { hit = 1; break; } }

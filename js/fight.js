@@ -87,7 +87,7 @@ const Fight = {
   },
   // 한 대: 피해, 밀림, 멈춤, 별 모양 충격
   hit(e, dmg, fx, fz, kb, up, po, kind, hs = .05) {
-    if (e.net) return Net.punch(e, dmg, fx, fz, kb, up, po, kind, hs); const v = P.v, R_ = e.d.r * e.s; dmg *= 1 + (v && v.d.up || 0) * .18; if (e.hs) { dmg *= 2; e.sg = (e.sg || 0) + dmg * .4; } _fa.set(e.c.x - fx * R_ * .75, clamp(e.c.y, e.pos.y + .5, (v ? v.pos.y : e.pos.y) + 4.2), e.c.z - fz * R_ * .75); if (e.hs && v) _fa.set(v.pos.x + fx * 4, v.pos.y + 3, v.pos.z + fz * 4); let gd = 0;
+    if (e.net) return Net.punch(e, dmg, fx, fz, kb, up, po, kind, hs); const v = P.v, R_ = e.d.r * e.s; dmg *= 1 + (v && v.d.up || 0) * .18; if (e.hs) { dmg *= 2; Boss.sag(e, dmg * .4); } _fa.set(e.c.x - fx * R_ * .75, clamp(e.c.y, e.pos.y + .5, (v ? v.pos.y : e.pos.y) + 4.2), e.c.z - fz * R_ * .75); if (e.hs && v) _fa.set(v.pos.x + fx * 4, v.pos.y + 3, v.pos.z + fz * 4); let gd = 0;
     if (e.gd > 0) { if (kind === 2) { e.gd = 0; po = 100; if (e.k === 'shell') Mob.crack(e); FX.star(_fa, 4, '#bfe5f2'); toast('방어를 깨뜨렸습니다'); } else { gd = 1; dmg *= .2; po *= .2; } }
     const doom = SMALL[e.k] && kind && !e.fz && e.hp <= dmg; hurtE(e, doom ? Math.max(0, e.hp - 1) : dmg, _fa); G.hs = Math.max(G.hs || 0, gd ? .03 : hs); G.shake = Math.max(G.shake, [.16, .32, .5][kind]); Snd.punch(gd ? -1 : kind); FX.star(_fa, gd ? 1.1 : [1.7, 2.5, 3.6][kind], gd ? '#bfe5f2' : '#ffb765'); FX.spark(_fa, gd ? 5 : 8 + kind * 7, gd ? '#cfe6f2' : '#ffd592', 9 + kind * 4); FX.dust(e.pos.x, e.pos.y, e.pos.z, G.dustC(), 4 + kind * 4, 3 + kind * 2, .4);
     if (e.k === 'shell' || e.k === 'lurk') Mob.push(e, fx, fz, kb, kind);

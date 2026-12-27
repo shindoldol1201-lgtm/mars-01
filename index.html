@@ -26,7 +26,7 @@
   <div id="banner"><div id="bnA"></div><div id="bnB"></div></div>
   <div id="tips"><p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동</p><p><kbd>Shift</kbd> 가속 <kbd>Space</kbd> 점프</p><p><kbd>Esc</kbd> 메뉴와 조작법</p></div>
   <div id="ttips"><p>왼쪽을 끌면 이동</p><p>오른쪽을 끌면 시선</p><p>발사를 누른 채 끌면 조준</p><p>탈것을 길게 누르면 골라 부르기</p></div>
-  <div id="ntips"><p><kbd>J</kbd> 함께 할 일</p><p><kbd>7</kbd> 손 흔들기 <kbd>8</kbd> 따라와 <kbd>9</kbd> 앉기</p><p><kbd>0</kbd> 위치 알림</p><p><kbd>F</kbd> 내리기 <kbd>1</kbd>–<kbd>6</kbd> 탈것</p></div>
+  <div id="ntips"><p><kbd>J</kbd> 함께 할 일</p><p><kbd>7</kbd> 손 흔들기 <kbd>8</kbd> 따라와 <kbd>9</kbd> 앉기</p><p><kbd>0</kbd> 위치 알림</p><p><kbd>F</kbd> 내리기 <kbd>1</kbd>–<kbd>6</kbd> 탈것</p><p><kbd>4</kbd> 또 누르면 트럭</p></div>
   <div id="fgt"><p><kbd>왼쪽 클릭</kbd> 주먹</p><p><kbd>오른쪽 클릭</kbd> 잡기</p><p><kbd>Q</kbd> 막기</p></div>
 </div>
 <div id="tags"></div><div id="inv"><b id="invA"></b><span id="invB"></span><div><button id="invY" class="p"></button><button id="invN"></button></div></div><div id="res"></div><div id="ges"></div>
@@ -44,10 +44,10 @@
 <section id="note" class="scr"><div class="np"><header><div id="noteT"></div><button id="noteX">닫기</button></header><div id="noteB"></div></div></section>
 <section id="co" class="scr"><div class="np"><header><h2 id="coT"></h2><button id="coX">닫기</button></header><div id="coB"></div></div></section>
 <section id="end" class="scr"><div class="tw"><h1 id="endH">귀환</h1><p id="endP"></p><p id="endS"></p><div class="bt"><button id="bFree" class="p">화성에서 계속 살아가기</button><button id="bAgain">마지막 선택으로 돌아가기</button></div></div></section>
-<script>let ld_=0;function ld(w){ld_+=w;document.getElementById('ldV').style.transform='scaleX('+(.02+ld_/43*.57)+')'}</script>
+<script>let ld_=0;function ld(w){ld_+=w;document.getElementById('ldV').style.transform='scaleX('+(.02+ld_/48*.57)+')'}</script>
 <script src="vendor/three.js" onload="ld(1)"></script>
 <script src="js/core.js"></script><script src="js/assets.js"></script>
-<script src="js/models/actors.js" onload="ld(7.3)"></script><script src="js/models/monsters.js" onload="ld(2.6)"></script><script src="js/models/life.js" onload="ld(5.3)"></script><script src="js/models/story.js" onload="ld(2.6)"></script><script src="js/models/side.js" onload="ld(4.2)"></script><script src="js/models/props.js" onload="ld(3.8)"></script><script src="js/models/structs.js" onload="ld(5.2)"></script><script src="js/models/interior.js" onload="ld(3.9)"></script><script src="js/models/facil.js" onload="ld(7.1)"></script>
-<script src="js/world.js"></script><script src="js/audio.js"></script><script src="js/actors.js"></script><script src="js/interior.js"></script><script src="js/fight.js"></script><script src="js/life.js"></script><script src="js/story.js"></script><script src="js/side.js"></script><script src="js/net.js"></script><script src="js/nav.js"></script><script src="js/keep.js"></script><script src="js/game.js"></script>
+<script src="js/models/actors.js" onload="ld(7.3)"></script><script src="js/models/truck.js" onload="ld(4.6)"></script><script src="js/models/monsters.js" onload="ld(2.6)"></script><script src="js/models/life.js" onload="ld(5.3)"></script><script src="js/models/story.js" onload="ld(2.6)"></script><script src="js/models/side.js" onload="ld(4.2)"></script><script src="js/models/props.js" onload="ld(3.8)"></script><script src="js/models/structs.js" onload="ld(5.2)"></script><script src="js/models/interior.js" onload="ld(3.9)"></script><script src="js/models/facil.js" onload="ld(7.1)"></script>
+<script src="js/world.js"></script><script src="js/audio.js"></script><script src="js/actors.js"></script><script src="js/interior.js"></script><script src="js/fight.js"></script><script src="js/life.js"></script><script src="js/story.js"></script><script src="js/side.js"></script><script src="js/net.js"></script><script src="js/ride.js"></script><script src="js/nav.js"></script><script src="js/keep.js"></script><script src="js/game.js"></script>
 </body>
 </html>

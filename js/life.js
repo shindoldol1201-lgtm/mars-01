@@ -152,7 +152,7 @@ const Colos = {
 };
 
 // ══ 새 몬스터 3종 ══
-Object.assign(EDEF, { pip: { name: '꼬물이', hp: 24, r: .75, h: .7, sp: 12.5, dmg: 4, sc: [.8, 1.05] }, shell: { name: '바위등', hp: 210, r: 1.6, h: 1.3, sp: 5.5, dmg: 18, sc: [.95, 1.15] }, lurk: { name: '모래입', hp: 170, r: 1.35, h: 2, sp: 0, dmg: 20, sc: [.95, 1.15] } }); SMALL.pip = 1;
+Object.assign(EDEF, { pip: { name: '꼬물이', hp: 24, r: .75, h: .7, sp: 12.5, dmg: 4, sc: [.8, 1.05] }, shell: { name: '바위등', hp: 210, r: 2, h: 1.5, sp: 5.5, dmg: 18, sc: [.95, 1.15] }, lurk: { name: '모래입', hp: 170, r: 1.35, h: 2, sp: 0, dmg: 20, sc: [.95, 1.15] } }); SMALL.pip = 1;
 [['crab', 'pip', 'shell', 'crab', 'blob'], ['blob', 'worm', 'lurk', 'pip', 'blob'], ['crab', 'shell', 'pip', 'blob'], ['worm', 'lurk', 'shell', 'crab'], ['stalker', 'lurk', 'blob', 'pip', 'stalker'], ['ray', 'lurk', 'blob', 'pip', 'ray'], ['stalker', 'golem', 'pip', 'shell'], ['crab', 'shell', 'ray', 'pip'], ['worm', 'pip', 'lurk', 'crab']].forEach((m, i) => BIOMES[i].mob = m);
 const Mob = {
   make: {
@@ -183,7 +183,7 @@ const Mob = {
     else if (on) { faceE(e, dt, P.pos.x, P.pos.z, e.sh > 0 ? 1.7 : 3); W(dist > 7 ? e.d.sp * (e.sh > 0 ? 1 : 1.6) : 1); if (e.cd < 0 && dist < 21 && front) { e.st = 'wind'; e.cd = .75; Snd.tone(110, .6, 'sawtooth', .1, 0, 1.8); } }
     else { this.idle(e, dt, 1.4); mv = .25; }
     e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt; const hit = World.collide(e.pos, 1.3); if (hit > .1 && e.st === 'dash') { World.smash(e.pos.x + Math.sin(e.yaw) * 1.5, e.pos.z + Math.cos(e.yaw) * 1.5, 1.2); e.st = 'rec'; e.cd = 1; e.stT = 2.2; G.shake = Math.max(G.shake, .3 * near01(dist, 5, 40)); Snd.boom(.4 * near01(dist, 5, 60)); } e.pos.y = damp(e.pos.y, gy, 14, dt);
-    e.gd = e.sh > 0 && front && !(e.stT > 0) ? .1 : 0; const a = e.t * (5 + mv * 5), q = Math.min(1, mv); for (const [n, o] of [['legFL', 0], ['legBR', .4], ['legFR', Math.PI], ['legBL', Math.PI + .4]]) p[n].rotation.x = Math.sin(a + o) * .5 * q; p.body.position.y = Math.abs(Math.sin(a)) * .08 * q - (e.stT > 0 ? .25 : 0); p.body.rotation.x = damp(p.body.rotation.x, e.st === 'wind' ? -.16 : e.st === 'dash' ? .12 : 0, 8, dt); if (p.shield && e.sh > 0) { p.shield.rotation.x = damp(p.shield.rotation.x, e.st === 'dash' ? .25 : e.st === 'rec' ? -.35 : 0, 8, dt); p.shield.position.z = p.shield.rest.z + (e.st === 'wind' ? -.3 : 0); } touch(e.st === 'dash' ? 2.6 : 1.9, e.st === 'dash' ? 1 : .4);
+    e.gd = e.sh > 0 && front && !(e.stT > 0) ? .1 : 0; const a = e.t * (5 + mv * 5), q = Math.min(1, mv); for (const [n, o] of [['legFL', 0], ['legBR', .4], ['legFR', Math.PI], ['legBL', Math.PI + .4]]) p[n].rotation.x = Math.sin(a + o) * .5 * q; p.body.position.y = Math.abs(Math.sin(a)) * .08 * q - (e.stT > 0 ? .25 : 0); p.body.rotation.x = damp(p.body.rotation.x, e.st === 'wind' ? -.16 : e.st === 'dash' ? .12 : 0, 8, dt); if (p.shield && e.sh > 0) { p.shield.rotation.x = damp(p.shield.rotation.x, e.st === 'dash' ? .25 : e.st === 'rec' ? -.35 : 0, 8, dt); p.shield.position.z = p.shield.rest.z + (e.st === 'wind' ? -.3 : 0); } touch(e.st === 'dash' ? 3 : 2.4, e.st === 'dash' ? 1 : .4);
   },
   // 방패가 총알을 받아 낸다. 오래 맞거나 강펀치를 맞으면 떨어져 나간다
   block(e, dmg, at) { if (e.net) return Net.block(e, dmg, at); if (!(e.sh > 0)) return; e.sh -= dmg; if (at) FX.spark(at, 6, '#cfe6f2', 9); Snd.tone(1150, .09, 'triangle', .07, 0, .7); if (e.sh <= 0) this.crack(e); else if (!G.shT) { G.shT = 1; G.say('RATTY-11', '방패가 다 막아 내요! 뒤로 돌아가거나, 돌진한 다음 등을 보일 때 쏴요.'); } },

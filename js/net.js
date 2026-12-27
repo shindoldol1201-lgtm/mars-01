@@ -26,25 +26,43 @@ function asAll(r, fn) {
 for (const k of ['tone', 'noise']) { const f = Snd[k]; Snd[k] = function (...a) { if (!Net.q) return f.apply(this, a); }; }
 { const f = FX.add; FX.add = function (...a) { if (!Net.q) return f.apply(this, a); }; }
 
+// ── 웹 주소에서 열었을 때의 방: 작은 중계 서버에 이어 붙인다. claude.ai 안에서는 그쪽의 방을 그대로 쓴다 ──
+const WEB = {
+  url: window.MARS_ROOM || (/(^|\.)onrender\.com$/.test(location.hostname) ? 'wss://mars-01-room.onrender.com' : ''),
+  wake() { if (this.url) fetch(this.url.replace(/^ws/, 'http') + '/health', { cache: 'no-store' }).catch(() => { }); }, // 쉬고 있던 서버를 미리 깨운다
+  join(name) {
+    const url = this.url, key = [...crypto.getRandomValues(new Uint8Array(18))].map(v => v.toString(16).padStart(2, '0')).join(''), peers = new Map(), cbs = [], me = { peer: '', isMe: true, sameTab: true, kind: 'viewer', presence: {} }; let ws = null, open = false, done = false, n = 0, tm = 0, due = 0;
+    const list = () => [me, ...[...peers].map(([peer, presence]) => ({ peer, isMe: false, sameTab: false, kind: 'viewer', presence }))], fire = () => { if (due) return; due = 1; queueMicrotask(() => { due = 0; const e = { peers: list() }; for (const f of [...cbs]) f(e); }); }, mix = (o, p) => { const r = { ...o }; if (p && typeof p === 'object') for (const k of Object.keys(p)) if (/^\w{1,12}$/.test(k) && k !== '__proto__') { if (p[k] === null) delete r[k]; else r[k] = p[k]; } return r; };
+    const room = { name, peers: list, connected: () => open, onPeers: f => { cbs.push(f); fire(); return () => { const i = cbs.indexOf(f); if (i >= 0) cbs.splice(i, 1); }; }, presence: async p => { me.presence = mix(me.presence, p); if (open) ws.send(JSON.stringify({ p })); }, leave: async () => { done = true; clearTimeout(tm); if (ws) { try { if (open) ws.send('{"q":1}'); ws.close(); } catch { } } open = false; } };
+    return new Promise((ok, no) => {
+      const link = () => {
+        if (done) return; const w = ws = new WebSocket(`${url}/?r=${encodeURIComponent(name)}&k=${key}`);
+        w.onmessage = e => { if (w !== ws || done) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (m.w) { me.peer = String(m.w); peers.clear(); for (const [i, st] of m.a || []) peers.set(String(i), mix({}, st)); open = true; if (Object.keys(me.presence).length) w.send(JSON.stringify({ p: me.presence })); n = 0; ok(room); } else if (m.i) peers.set(String(m.i), mix(peers.get(String(m.i)), m.p)); else if (m.x) peers.delete(String(m.x)); fire(); };
+        w.onclose = e => { if (w !== ws) return; open = false; if (done) return; if (e.code === 4001) { done = true; return no({ code: 'full' }); } tm = setTimeout(link, Math.min(6000, 700 * 1.6 ** n++)); }; // 끊기면 조금씩 늦춰 가며 다시 잇는다
+      }; link(); setTimeout(() => { if (!me.peer) { done = true; clearTimeout(tm); try { ws.close(); } catch { } no({ code: 'asleep' }); } }, 85000);
+    });
+  }
+};
+
 const Net = {
   on: false, room: null, o: 0, R: new Map(), log: [], seq: 0, ids: 0, act: null, tg: null, pup: 0, q: 0, sT: 0, last: {}, pings: [], gs: null, V: [], no: new Set(), dmg: {}, down: 0, rn: '',
   clk() { return Math.round(nNow()); },
   list() { return [...this.R.values()].filter(r => r.ok).sort((a, b) => a.o - b.o); }, by(o) { for (const r of this.R.values()) if (r.ok && r.o === o) return r; return null; }, nm(o) { return o === this.o ? PN() : this.by(o)?.name || '떠난 대원'; },
   // ══ 들어가기 ══
-  lobby(on) { if (G.state !== 'title') return; $('lob').classList.toggle('on', on); $('title').classList.toggle('on', !on); this.msg(''); if (!on) return; Snd.init(); Snd.ui(); this.cap(); let s = {}; try { s = JSON.parse(localStorage.getItem('mars01.co')) || {}; } catch { } this.c = nInt(s.c, 0, 5, 0); $('lobN').value = $('name').value.trim() || nStr(s.n, 12); $('lobR').value ||= nStr(s.r, 20); this.sw(); },
+  lobby(on) { if (G.state !== 'title') return; $('lob').classList.toggle('on', on); $('title').classList.toggle('on', !on); this.msg(''); if (!on) return; Snd.init(); Snd.ui(); this.cap(); if (!window.claude?.use) WEB.wake(); let s = {}; try { s = JSON.parse(localStorage.getItem('mars01.co')) || {}; } catch { } this.c = nInt(s.c, 0, 5, 0); $('lobN').value = $('name').value.trim() || nStr(s.n, 12); $('lobR').value ||= nStr(s.r, 20); this.sw(); },
   sw() { $('lobC').replaceChildren(...NCOL.map(([n, c], i) => { const b = elN('button', i === this.c ? 'on' : ''); b.style.setProperty('--c', c); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', i === this.c); b.setAttribute('aria-label', n); b.title = n; b.onclick = () => { this.c = i; this.suit(); this.sw(); Snd.ui(); }; return b; })); this.suit(); },
   suit(off) { if (off) { if (this.mat) P.g.traverse(m => { if (m.material === this.mat) m.material = MAT.std; }); return; } this.mat ||= cloneMat(); P.g.traverse(m => { if (m.material === MAT.std) m.material = this.mat; }); const h = hx(NCOL[this.c][1]); this.mat.uniforms.uPaint.value.set(...h, 1); },
   msg(t) { $('lobM').textContent = t; },
-  cap() { return this.cp ||= (async () => { try { return window.claude && window.claude.use ? await window.claude.use('room') : null; } catch { return null; } })(); },
+  cap() { return this.cp ||= (async () => { try { return window.claude && window.claude.use ? await window.claude.use('room') : WEB.url ? WEB : null; } catch { return null; } })(); },
   async enter() {
     if (this.busyE || this.on) return; const rn = nStr($('lobR').value, 20), n = nStr($('lobN').value, 12); if (!rn) { this.msg('방 이름을 입력하세요.'); return $('lobR').focus(); } if (!n) { this.msg('대원 이름을 입력하세요.'); return $('lobN').focus(); }
     this.busyE = 1; $('lobGo').disabled = true; this.msg('연결하는 중입니다.'); const wait = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(undefined), ms))]); let rm = null;
     try {
-      const c = await wait(this.cap(), 25000); if (!c) { this.msg('지금은 연결할 수 없습니다. claude.ai에 로그인한 상태로 이 페이지를 열었는지 확인해 주세요. 이야기 모드는 그대로 할 수 있습니다.'); if (c === undefined) this.cp = null; return; }
-      const jn = c.join(nCode(rn)); rm = await wait(jn, 15000); if (!rm) { jn.then(x => x.leave()).catch(() => { }); this.msg('방에 들어가지 못했습니다. 잠시 뒤 다시 시도해 주세요.'); return; }
+      const c = await wait(this.cap(), 25000); if (!c) { this.msg('지금은 연결할 수 없습니다. 인터넷 연결을 확인하고 새로고침해 주세요. claude.ai에서 열었다면 로그인했는지도 확인해 주세요. 이야기 모드는 그대로 할 수 있습니다.'); if (c === undefined) this.cp = null; return; }
+      const web = c === WEB, sl = web && setTimeout(() => this.msg('쉬고 있던 서버를 깨우는 중입니다. 길면 1분쯤 걸립니다.'), 3500); let jn; try { jn = c.join(nCode(rn)); rm = await wait(jn, web ? 90000 : 15000); } finally { clearTimeout(sl); } if (!rm) { jn.then(x => x.leave()).catch(() => { }); this.msg('방에 들어가지 못했습니다. 잠시 뒤 다시 시도해 주세요.'); return; }
       this.room = rm; this.R.clear(); this.of = rm.onPeers(e => this.peers(e)); await new Promise(r => setTimeout(r, window.__fast || 1600)); const L = this.list(); if (L.length >= 4) { this.close(); this.msg('방이 가득 찼습니다. 한 방에는 네 명까지 들어갈 수 있습니다.'); return; }
       this.o = 1 + Math.max(0, ...L.map(r => r.o)); this.rn = rn; const n0 = G.name; G.name = n; try { localStorage.setItem('mars01.co', JSON.stringify({ n, r: rn, c: this.c })); } catch { } this.begin(n0);
-    } catch (e) { this.close(); this.msg({ limit_reached: '지금은 접속한 사람이 너무 많습니다. 잠시 뒤 다시 시도해 주세요.', not_permitted: '이 페이지에서는 함께하기를 쓸 권한이 없습니다. 페이지 주인에게 공유를 부탁하세요.' }[e && e.code] || '방에 들어가지 못했습니다. 잠시 뒤 다시 시도해 주세요.'); }
+    } catch (e) { this.close(); this.msg({ full: '방이 가득 찼습니다. 한 방에는 네 명까지 들어갈 수 있습니다.', asleep: '서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.', limit_reached: '지금은 접속한 사람이 너무 많습니다. 잠시 뒤 다시 시도해 주세요.', not_permitted: '이 페이지에서는 함께하기를 쓸 권한이 없습니다. 페이지 주인에게 공유를 부탁하세요.' }[e && e.code] || '방에 들어가지 못했습니다. 잠시 뒤 다시 시도해 주세요.'); }
     finally { this.busyE = 0; $('lobGo').disabled = false; }
   },
   close() { try { this.of && this.of(); } catch { } try { const p = this.room && this.room.leave(); p && p.catch && p.catch(() => { }); } catch { } for (const r of [...this.R.values()]) this.drop(r); this.room = null; this.of = null; },

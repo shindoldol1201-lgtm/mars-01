@@ -17,9 +17,12 @@ const Snd = {
     const get = (k, f) => { const s = atob(WAV[k]), b = new Uint8Array(s.length); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i); c.decodeAudioData(b.buffer, f, () => { }); }, B = this.bf = {}; this.lp = {};
     get('step', q => { this.sb = q; }); for (const k of ['rev', 'start', 'roar', 'fail', 'punch', 'voice']) get(k, q => { B[k] = q; });
     for (const k of ['loop', 'idle']) get(k, q => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = q; s.loop = true; g.gain.value = 0; s.connect(g).connect(this.m); s.start(); this.lp[k] = { s, g }; });
+    // 헬리콥터 날개: 낮은 바람 소리가 한 바퀴에 네 번 퍽퍽 끊긴다. 네 번이 조금씩 달라서 기계처럼 들리지 않는다
+    { const R_ = c.sampleRate, n = Math.round(R_ * .36), b = c.createBuffer(1, n, R_), a = b.getChannelData(0); let l1 = 0, l2 = 0; for (let q = 0; q < 2; q++) for (let i = 0; i < n; i++) { const u = i / n * 4, j = u | 0, f = u - j, e = Math.exp(-f * 5.5) * Math.min(1, f * 22) * [1, .86, .95, .8][j], w = Math.random() * 2 - 1; l1 += (w - l1) * .1; l2 += (l1 - l2) * .16; a[i] = (l2 * 5.5 + Math.sin(f * 2.9 * Math.PI * Math.exp(-f * .7)) * .4) * e + l1 * .16; }
+      const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g).connect(this.m); s.start(); this.lp.chop = { s, g }; }
   },
   // 녹음 엔진: 탈것마다 [시동, 주행, 부스터, 음높이, 크기]. 시동과 부스터 소리가 나는 동안 주행음은 낮춘다
-  EN: { bike: ['rev', 'loop', 'rev', 1, 1], car: ['start', 'idle', 'roar', 1.12, .9], pick: ['start', 'idle', 'roar', 1, 1], gex: ['start', 'idle', 'roar', .8, 1.15], tank: ['start', 'idle', 'roar', .7, 1.2] },
+  EN: { bike: ['rev', 'loop', 'rev', 1, 1], car: ['start', 'idle', 'roar', 1.12, .9], pick: ['start', 'idle', 'roar', 1, 1], gex: ['start', 'idle', 'roar', .8, 1.15], tank: ['start', 'idle', 'roar', .7, 1.2], kope: ['start', 'chop', null, 1.3, 1.15] },
   once(k, r, v) { const c = this.c, b = this.bf[k]; if (!b) return 0; this.hush(.06); const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = r; g.gain.value = v; s.connect(g).connect(this.m); s.start(); this.ms = g; return b.duration / r; },
   // 로봇 음성: 녹음한 말을 음절로 잘라, 대사 길이만큼 다시 이어 말하는 것처럼 들려준다. 로봇마다 [높낮이, 크기]
   SY: [[.02, .28], [.3, .46], [.5, .66], [.7, .8], [.82, .95], [.97, 1.16], [1.19, 1.36], [1.38, 1.53], [1.58, 1.76], [1.78, 1.97], [2, 2.26], [2.3, 2.5], [2.5, 2.7]],
@@ -37,7 +40,7 @@ const Snd = {
   motor(k, sp, boost, dry) {
     const c = this.c, d = this.EN[k], t = c.currentTime; if (!d) k = null; if (k !== this.mk) { if (d) this.mw = t + this.once(d[0], d[3], .5 * d[4]) * .7; else this.hush(.08); this.mk = k; }
     else if (d) { if (dry && !this.md && k !== 'bike' && !(t < this.mf)) { this.mf = t + 6; this.mw = t + this.once('fail', d[3], .6) * .8; } else if (boost && !this.mb && G.energy > .3 && !(t < this.mw)) this.mw = t + this.once(d[2], d[3] * (k === 'bike' ? 1.12 : 1), .5 * d[4]) * .75; }
-    this.mb = boost; this.md = dry; for (const q in this.lp) { const L = this.lp[q], on = d && d[1] === q; L.g.gain.setTargetAtTime(on ? (t < this.mw ? .07 : .13 + sp * .15) * d[4] : 0, t, on ? .25 : .12); if (on) L.s.playbackRate.setTargetAtTime((q === 'loop' ? .55 + sp * .65 : .8 + sp * .7) * d[3] + (boost ? .14 : 0), t, .18); }
+    this.mb = boost; this.md = dry; for (const q in this.lp) { const L = this.lp[q], on = d && d[1] === q; L.g.gain.setTargetAtTime(on ? (t < this.mw ? .07 : .13 + sp * .15) * d[4] : 0, t, on ? .25 : .12); if (on) L.s.playbackRate.setTargetAtTime((q === 'chop' ? (.62 + .3 * clamp(P.v?.rpm || 0, 0, 1) + sp * .1) / d[3] : q === 'loop' ? .55 + sp * .65 : .8 + sp * .7) * d[3] + (boost ? .14 : 0), t, .18); }
   },
   stomp(v = .8, r = 1, own) { const c = this.c; if (!c || !this.sb || v < .01) return; if (own && this.sg) this.sg.gain.setTargetAtTime(0, c.currentTime + .02, .09); const s = c.createBufferSource(), g = c.createGain(); s.buffer = this.sb; s.playbackRate.value = r * rand(.97, 1.03); g.gain.value = v; s.connect(g).connect(this.m); s.start(); if (own) this.sg = g; },
   toggle() { this.on = !this.on; if (this.m) this.m.gain.value = this.on ? .5 : 0; return this.on; },

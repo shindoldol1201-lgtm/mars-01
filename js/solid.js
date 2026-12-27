@@ -60,4 +60,4 @@ const Solid = {
   prep(k, n = 3, o) { if (this.S[k]) return this.S[k]; const s = this.shape(k, [[GEO[k + '.body'], null]], o); for (let i = 0; i < n; i++) this.q.push([s, i]); return s; }
 };
 // 이동하는 물체의 몸통: [반너비, 반길이, 키]
-const VBOX = { bike: [.55, 1.7, 1.2], car: [1.2, 2.5, 1.9], tank: [1.9, 2.8, 2.4], pick: [1.5, 3.1, 2.1], gex: [1.75, 4.7, 3.2], robot: [1.5, 1, 4.6], walker: [1.5, 1.2, 5.5], board: [.55, 1, 1.9], kick: [.5, .9, 1.9] };
+const VBOX = { bike: [.55, 1.7, 1.2], car: [1.2, 2.5, 1.9], tank: [1.9, 2.8, 2.4], pick: [1.5, 3.1, 2.1], gex: [1.75, 4.7, 3.2], robot: [1.5, 1, 4.6], walker: [1.5, 1.2, 5.5], board: [.55, 1, 1.9], kick: [.5, .9, 1.9], kope: [1.25, 2.3, 2.9] };

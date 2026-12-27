@@ -31,7 +31,7 @@
 </div>
 <div id="tags"></div><div id="inv"><b id="invA"></b><span id="invB"></span><div><button id="invY" class="p"></button><button id="invN"></button></div></div><div id="res"></div><div id="ges"></div>
 <div id="stick"><i id="knob"></i></div>
-<div id="pad"><button id="bFire">발사</button><button id="bJump">점프</button><button id="bBoost">가속</button><button id="bGrab">잡기</button><button id="bGuard">막기</button><button id="bFix">수리</button><button id="bRide">탈것</button><button id="bPic">사진</button><button id="bCam">시점</button><button id="bMenu">메뉴</button></div>
+<div id="pad"><button id="bFire">발사</button><button id="bJump">점프</button><button id="bBoost">가속</button><button id="bGrab">잡기</button><button id="bGuard">막기</button><button id="bDown">하강</button><button id="bFix">수리</button><button id="bRide">탈것</button><button id="bPic">사진</button><button id="bCam">시점</button><button id="bMenu">메뉴</button></div>
 
 <div id="gr"></div><div id="gl"><p>화면을 다시 불러오는 중입니다. 진행은 저장했습니다.</p></div><div id="find"><i></i><i></i><i></i><i></i><p><b id="picN"></b><span id="picS"></span></p><div><button id="bShot">찍기</button><button id="bPicX">닫기</button></div></div><div id="flash"></div><div id="mem"></div><div id="chap"><div><b id="chA"></b><h2 id="chB"></h2><p id="chC"></p></div></div><div id="opts"></div>
 <section id="load" class="scr on"><h1>Mars-01</h1><div class="bar"><i id="ldV"></i></div><p id="ldT">화성에 착륙하는 중</p></section>
@@ -44,10 +44,10 @@
 <section id="note" class="scr"><div class="np"><header><div id="noteT"></div><button id="noteX">닫기</button></header><div id="noteB"></div></div></section>
 <section id="co" class="scr"><div class="np"><header><h2 id="coT"></h2><button id="coX">닫기</button></header><div id="coB"></div></div></section>
 <section id="end" class="scr"><div class="tw"><h1 id="endH">귀환</h1><p id="endP"></p><p id="endS"></p><div class="bt"><button id="bFree" class="p">화성에서 계속 살아가기</button><button id="bAgain">마지막 선택으로 돌아가기</button></div></div></section>
-<script>let ld_=0;function ld(w){ld_+=w;document.getElementById('ldV').style.transform='scaleX('+(.02+ld_/52*.57)+')'}</script>
+<script>let ld_=0;function ld(w){ld_+=w;document.getElementById('ldV').style.transform='scaleX('+(.02+ld_/54.4*.57)+')'}</script>
 <script src="vendor/three.js" onload="ld(1)"></script>
 <script src="js/core.js"></script><script src="js/assets.js"></script>
-<script src="js/models/actors.js" onload="ld(7.3)"></script><script src="js/models/truck.js" onload="ld(4.6)"></script><script src="js/models/monsters.js" onload="ld(2.6)"></script><script src="js/models/kin.js" onload="ld(4.3)"></script><script src="js/models/life.js" onload="ld(5.3)"></script><script src="js/models/story.js" onload="ld(2.6)"></script><script src="js/models/side.js" onload="ld(4.2)"></script><script src="js/models/props.js" onload="ld(3.8)"></script><script src="js/models/structs.js" onload="ld(5.2)"></script><script src="js/models/interior.js" onload="ld(3.9)"></script><script src="js/models/facil.js" onload="ld(7.1)"></script>
+<script src="js/models/actors.js" onload="ld(7.3)"></script><script src="js/models/truck.js" onload="ld(4.6)"></script><script src="js/models/heli.js" onload="ld(2.4)"></script><script src="js/models/monsters.js" onload="ld(2.6)"></script><script src="js/models/kin.js" onload="ld(4.3)"></script><script src="js/models/life.js" onload="ld(5.3)"></script><script src="js/models/story.js" onload="ld(2.6)"></script><script src="js/models/side.js" onload="ld(4.2)"></script><script src="js/models/props.js" onload="ld(3.8)"></script><script src="js/models/structs.js" onload="ld(5.2)"></script><script src="js/models/interior.js" onload="ld(3.9)"></script><script src="js/models/facil.js" onload="ld(7.1)"></script>
 <script src="js/world.js"></script><script src="js/wav.js"></script><script src="js/audio.js"></script><script src="js/solid.js"></script><script src="js/actors.js"></script><script src="js/interior.js"></script><script src="js/fight.js"></script><script src="js/life.js"></script><script src="js/story.js"></script><script src="js/side.js"></script><script src="js/net.js"></script><script src="js/ride.js"></script><script src="js/nav.js"></script><script src="js/keep.js"></script><script src="js/game.js"></script>
 </body>
 </html>

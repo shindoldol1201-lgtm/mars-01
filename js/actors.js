@@ -72,7 +72,7 @@ function scarfGun(dt, sp, gun, lean) {
 // ── 탑승 자세: 손발은 핸들·발판에 IK 로 고정하고, 몸통은 가감속·선회·충격에 따라 움직인다 ──
 // st 선회(+왼쪽) ac 가감속 c/cv 무릎 스프링 lk 시선 kick 발차기 위상 (좌표: 탑승자 로컬, +x 왼쪽 +z 앞)
 const RD = { v: null, st: 0, ac: 0, c: 0, cv: 0, vy: 0, py: 0, yaw: 0, fw: 0, lk: 0, gl: 0, glT: 4, bl: 0, kick: 0, kw: 0, bo: 0, gear: 0, air: 0, idle: 0, tw: 0 };
-const GRIP = { kick: { n: 'bar', ax: new V3(0, .95, -.3).normalize(), p: [.32, 1.215, .46] }, bike: { n: 'bar', ax: new V3(0, .92, -.38).normalize(), p: [.4, 1.18, .54] }, car: { n: 'wheel', ax: new V3(0, -.296, .955), p: [.155, 1.112, .339] }, pick: { n: 'wheel', ax: new V3(0, -.296, .955), p: [.155, 1.352, .639] }, gex: { n: 'wheel', ax: new V3(0, -.296, .955), p: [.155, 2.182, 2.939] } };
+const GRIP = { kick: { n: 'bar', ax: new V3(0, .95, -.3).normalize(), p: [.32, 1.215, .46] }, bike: { n: 'bar', ax: new V3(0, .92, -.38).normalize(), p: [.4, 1.18, .54] }, car: { n: 'wheel', ax: new V3(0, -.296, .955), p: [.155, 1.112, .339] }, pick: { n: 'wheel', ax: new V3(0, -.296, .955), p: [.155, 1.352, .639] }, gex: { n: 'wheel', ax: new V3(0, -.296, .955), p: [.155, 2.182, 2.939] }, kope: { n: 'wheel', ax: new V3(0, -.296, .955), p: [.155, 1.452, 1.309] } };
 const _i1 = new V3(), _i2 = new V3(), _i3 = new V3(), _h = new V3(), _hn = new V3(), _tg = new V3(), _mA = new THREE.Matrix4(), _mB = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _qi = new THREE.Quaternion();
 const frame = (m, d, hinge) => { _i1.copy(d).normalize(); _i2.copy(hinge).addScaledVector(_i1, -hinge.dot(_i1)).normalize(); _i3.crossVectors(_i1, _i2); return m.makeBasis(_i1, _i2, _i3); };
 // a=윗마디 b=아랫마디 t=목표(탑승자 로컬) sg=굽힘 방향(+무릎 -팔꿈치) hinge=굽힘 축, k=따라가는 정도
@@ -174,6 +174,8 @@ const VDEF = {
   // ps: 함께 타는 자리 [x, y, z, 바라보는 쪽, 앉는 의자]. tur: 회전 포탑, mz: 포탑 총구
   pick: { name: 'Predator-18', kr: '2인용 호버 픽업트럭', at: [-1298, -1152], dx: 9, speed: 45, acc: 1.7, turn: 2.1, hover: .45, r: 2.2, armor: .55, seat: [-.38, .22, -.12, 0], pose: 'sit', cam: [9.6, 3.9], gun: 'blast', cd: .1, dmg: 14, spl: 0, base: 48, tur: 1, mz: [.19, .03, .8], ps: [[0, .86, -1.7, 0, 0]], lore: '짐칸에 한 명이 더 탈 수 있어요. 이빨은 그림이에요. 물지는 않아요.' },
   gex: { name: 'Gex-03', kr: '4인용 호버 대형트럭', at: [680, -1360], dx: -11, speed: 36, acc: 1.2, turn: 1.6, hover: .5, r: 3, armor: .38, seat: [-.5, 1.05, 2.18, 0], pose: 'sit', cam: [13.5, 6], gun: 'homing', cd: .34, dmg: 38, spl: 3.5, base: 34, tur: 1, mz: [.52, .1, .85], fp: [2.62, 3.72], ps: [[.9, 1.34, -1.2, -Math.PI / 2, 1], [-.9, 1.34, -2, Math.PI / 2, 1], [.9, 1.34, -2.9, -Math.PI / 2, 1]], lore: '개척민 네 명이 이걸 타고 매일 출근했어요. 의자가 아직 따뜻한 것 같아요. 기분 탓이겠죠.' },
+  // fly: 하늘을 난다. 올라가기 Space, 내려가기 X
+  kope: { fly: 1, name: 'Kope-117', kr: '헬리콥터', at: [1130, -1290], dx: 13, speed: 42, acc: 1.3, turn: 1.9, hover: .06, r: 2.2, armor: .6, seat: [0, .32, .55, 0], pose: 'sit', cam: [14.5, 5.6], gun: 'blast', cd: .1, dmg: 15, spl: 0, base: 40, tur: 1, mz: [.16, -.1, 1.12], fp: [2.36, .98], ps: [[.42, 1.0, -.86, Math.PI / 2, 1], [-.42, 1.0, -.86, -Math.PI / 2, 1]], lore: '드디어 하늘이네요! 날개 네 개가 다 붙어 있는지 제가 세어 봤어요. 세 번이나요.' },
 };
 const VK = Object.keys(VDEF), Vs = {};
 const rigV = (k, g) => { if (k === 'tank') reparent(g, 'barrel', 'turret'); if (VDEF[k].bot) { reparent(g, 'foreL', 'armL'); reparent(g, 'foreR', 'armR'); if (k === 'robot') { reparent(g, 'shinL', 'thighL'); reparent(g, 'shinR', 'thighR'); } else for (const s of 'LR') { reparent(g, 'foot' + s, 'meta' + s); reparent(g, 'meta' + s, 'shin' + s); reparent(g, 'shin' + s, 'thigh' + s); } reparent(g, 'armL', 'body'); reparent(g, 'armR', 'body'); reparent(g, 'levL', 'body'); reparent(g, 'levR', 'body'); g.p.thighL.rest.copy(g.p.thighL.position); } return g; };
@@ -184,7 +186,25 @@ function makeVehicles(sc) {
   }
 }
 const _f = new V3(), _r2 = new V3(), _u = new V3(), _mt = new THREE.Matrix4(), _q3 = new THREE.Quaternion();
+// 헬리콥터: 앞으로 가면 알아서 떠오르고, 땅이 높아지면 따라 올라간다. 내리려고 하면(v.land) 스스로 내려앉는다
+const FLY_TOP = 62;
+function driveHeli(v, dt, inp) {
+  const d = v.d, up = inp.jump, dn = inp.down && !up; let thr = 0, turn = 0; if (up) v.land = 0; v.rpm = Math.min(1, (v.rpm || 0) + dt * .9); const fl = v.rpm > .7, g0 = Math.max(gY(v.pos.x, v.pos.z), Solid.floor(v.pos.x, v.pos.y + .3, v.pos.z, 0)), low = v.pos.y - g0 - d.hover < .25, mv = inp.mag > .05 && fl && !(low && dn);
+  if (mv) { const df = angDiff(Math.atan2(inp.x, inp.z), v.yaw), tr = d.turn * (1 + .4 * (1 - v.sp / d.speed)); turn = clamp(df * 3.2, -tr, tr); v.yaw += turn * dt; thr = Math.max(.12, Math.cos(df)) * inp.mag * (v.land ? .35 : 1); }
+  const boost = inp.boost && thr > .3 && G.energy > 0; G.energy = clamp(G.energy + (boost ? -dt * .28 : dt * .2), 0, 1); if (G.energy <= 0) G.enLock = 1; if (G.enLock > 0) G.enLock -= dt; const bo = G.boosting = boost && !(G.enLock > 0);
+  const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), mx = low && !mv ? 0 : d.speed * (bo ? 1.45 : 1) * thr, k = 1 - Math.exp(-(low && !thr ? 6 : thr ? d.acc * (bo ? 1.5 : 1) : .9) * dt), grip = 1 - Math.exp(-(low ? 6 : 2) * dt), fw = v.vel.x * fx + v.vel.z * fz, sd = v.vel.x * fz - v.vel.z * fx, nf = lerp(fw, mx, k), ns = lerp(sd, 0, grip);
+  v.vel.x = fx * nf + fz * ns; v.vel.z = fz * nf - fx * ns; v.sp = Math.hypot(v.vel.x, v.vel.z);
+  let gh = g0; for (const t of [.5, 1.1, 1.8]) gh = Math.max(gh, gY(v.pos.x + v.vel.x * t, v.pos.z + v.vel.z * t)); // 앞쪽 땅까지 살핀다
+  const h = v.pos.y - gh, top = Story.h ? 7 : FLY_TOP, y0 = v.pos.y; let vy = !fl ? -2 : up ? 13 : v.land ? -clamp((v.pos.y - g0) * .8, 1.6, 9) : dn ? -clamp((v.pos.y - g0) * 1.4, 2, 12) : 0; if (fl && !v.land && !dn && (mv || !low && v.sp > 4)) vy = Math.max(vy, clamp((6 - h) * 1.8, 0, 16)); vy = Math.min(vy, (g0 + top - v.pos.y) * 1.4); if (vy < -14) vy = -14;
+  v.vel.y = damp(v.vel.y, vy, vy > v.vel.y ? 3 : 2.6, dt); const wy = v.vel.y; v.vel.y = 0; moveSolid(v, dt); v.vel.y = wy; v.pos.y += wy * dt;
+  const mn = Math.max(gY(v.pos.x, v.pos.z), Solid.floor(v.pos.x, y0 + .3, v.pos.z, 0)) + d.hover; if (v.pos.y < mn) { if (wy < -7) { G.shake = Math.max(G.shake, .2); Snd.hit(); } v.pos.y = mn; if (v.vel.y < 0) v.vel.y = 0; }
+  v.air = v.pos.y - mn; if (v.air < .3 && !(v.sp > 3) && H(v.pos.x, v.pos.z) >= 0) nrm(v.pos.x, v.pos.z, _u, d.r); else _u.copy(UP); v.n.lerp(_u, 1 - Math.exp(-5 * dt)).normalize();
+  const fly = clamp(v.air, 0, 1); v.bank = damp(v.bank, clamp(-turn * v.sp / d.speed * .34 - sd * .012, -.5, .5) * fly, 3.5, dt); v.pitch = damp(v.pitch, clamp(-(mx - nf) * .009 - nf * .0035, -.42, .3) * fly, 2.8, dt);
+  if (v.air < 11 && Math.random() < dt * 34 * v.rpm * (1 - v.air / 11)) { const a = rand(TAU), r = rand(2, 4.6), x = v.pos.x + Math.sin(a) * r, z = v.pos.z + Math.cos(a) * r, wet = H(x, z) < 0; FX.add('a', x, gY(x, z) + .15, z, Math.sin(a) * rand(5, 9), rand(.2, 1), Math.cos(a) * rand(5, 9), rand(.1, .22), rand(.35, .65), wet ? '#e9f1ec' : G.dustC(), { grow: .8, drag: 2 }); }
+  if (v.land && v.air < .12) { v.land = 0; dismount(); }
+}
 function driveVehicle(v, dt, inp) {
+  if (v.d.fly) return driveHeli(v, dt, inp);
   const d = v.d; let thr = 0, turn = 0;
   if (inp.mag > .05) { const df = angDiff(Math.atan2(inp.x, inp.z), v.yaw), tr = d.turn * (1 + .4 * (1 - v.sp / d.speed)); turn = clamp(df * 3.6, -tr, tr); v.yaw += turn * dt; thr = Math.max(.12, Math.cos(df)) * inp.mag; }
   const boost = inp.boost && thr > .3 && G.energy > 0; G.energy = clamp(G.energy + (boost ? -dt * .28 : dt * .2), 0, 1); if (G.energy <= 0) G.enLock = 1; if (G.enLock > 0) { G.enLock -= dt; } const bo = boost && !(G.enLock > 0); G.boosting = bo;
@@ -231,6 +251,7 @@ function placeVehicle(v, dt) {
   _f.set(Math.sin(v.yaw), 0, Math.cos(v.yaw)); _r2.crossVectors(v.n, _f).normalize(); _f.crossVectors(_r2, v.n); _mt.makeBasis(_r2, v.n, _f); v.g.quaternion.setFromRotationMatrix(_mt).multiply(_q3.setFromEuler(_e.set(v.pitch * -1, 0, v.bank))); v.g.position.copy(v.pos);
   if (v.d.bot) { const p = v.g.p, run = clamp(v.sp / 16, 0, 1.2); v.ph += dt * (1.6 + v.sp * .34) * (v.sp > .5 ? 1 : 0); const s = Math.sin(v.ph), c = Math.cos(v.ph), air = v.air > .5; const L = (o, x, k = 10) => o.rotation.x = damp(o.rotation.x, x, k, dt); if (v.k === 'robot') { L(p.thighL, air ? -.7 : -s * .75 * run); L(p.thighR, air ? -.2 : s * .75 * run); L(p.shinL, air ? .9 : Math.max(0, .1 + c * .8) * run); L(p.shinR, air ? .6 : Math.max(0, .1 - c * .8) * run); } L(p.armL, s * .5 * run); p.armL.rotation.y = damp(p.armL.rotation.y, 0, 8, dt); p.armL.rotation.z = damp(p.armL.rotation.z, 0, 8, dt); p.body.rotation.x = damp(p.body.rotation.x, 0, 8, dt); p.body.rotation.z = damp(p.body.rotation.z, 0, 8, dt); if (P.v !== v || !(P.aw > .02)) { L(p.armR, -s * .5 * run); p.armR.rotation.y = damp(p.armR.rotation.y, 0, 8, dt); p.armR.rotation.z = damp(p.armR.rotation.z, 0, 8, dt); } if (P.v !== v || !(P.aimT > 0)) p.body.rotation.y = damp(p.body.rotation.y, 0, 4, dt); p.body.position.y = p.body.rest ? p.body.rest.y + (v.on ? 0 : -.12) + Math.abs(c) * .22 * run - .1 * run : p.body.position.y; const near = v.on ? near01(v.pos.distanceTo(P.pos), 6, 90) : 0, big = v.k === 'robot'; if (near && !air && v.wa > .25) { Snd.stomp(1.15 * near, big ? .9 : .97, P.v === v); } v.wa = air ? (v.wa || 0) + dt : 0;
     if (v.on && !air && run > .06 && s * v.ls < 0) { Snd.stomp((big ? .95 : .85) * near * (.75 + .25 * run), big ? .97 : 1.05, P.v === v); if (run > .2) FX.dust(v.pos.x, v.pos.y, v.pos.z, G.dustC(), 3, 3, .35); } v.ls = s; v.cr = v.sg = 0; Fight.pose(v, dt); if (v.k === 'walker') walkerLegs(v, dt, run, s, c, air); }
+  if (v.d.fly) { v.rpm = v.on || v.rem ? Math.min(1, (v.rpm || 0) + (v.rem ? dt * .9 : 0)) : Math.max(0, (v.rpm || 0) - dt * .3); v.g.p.rotor.rotation.y = (v.g.p.rotor.rotation.y + v.rpm * dt * 23) % TAU; v.g.p.tail.rotation.x = (v.g.p.tail.rotation.x + v.rpm * dt * 31) % TAU; }
   if (v.k === 'tank') { const t = v.g.p.turret; t.rotation.y += angDiff(P.v === v ? v.tyaw : 0, t.rotation.y) * (1 - Math.exp(-14 * dt)); v.g.p.barrel.rotation.x = damp(v.g.p.barrel.rotation.x, P.v === v ? clamp(-(v.tpit || 0), -.7, .35) : .05, 14, dt); v.rec = damp(v.rec || 0, 0, 5, dt); v.g.p.barrel.position.z = v.g.p.barrel.rest.z - v.rec; }
 }
 

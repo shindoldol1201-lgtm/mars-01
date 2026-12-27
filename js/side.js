@@ -3,6 +3,7 @@ const _k0 = new V3(), _k1 = new V3(), _k2 = new V3();
 const has = (a, i) => (a || []).includes(i), put_ = (k, i) => { (G[k] ||= []).includes(i) || G[k].push(i); };
 const cellOf = (x, z) => clamp(Math.floor((x + HALF) / CELL), 0, 2) + clamp(Math.floor((z + HALF) / CELL), 0, 2) * 3;
 const TCELL = {}; TOWERS.forEach((t, i) => TCELL[cellOf(t[0], t[1])] = i);
+const canRace = v => v && v.d.hover && !v.d.fly; // 헬리콥터는 경주에 나갈 수 없다
 const TNAME = i => BIOMES[GRID[Math.floor(cellOf(TOWERS[i][0], TOWERS[i][1]) / 3)][cellOf(TOWERS[i][0], TOWERS[i][1]) % 3]].name;
 // 모델 + 거리에 따른 가벼운 판
 const S_ = (n, mat) => { const g = M(n, mat); g.nm = n; g.lo = 0; return g; };
@@ -75,7 +76,7 @@ const Race = {
     });
   },
   open(i) {
-    const r = RACES[i], b = G.rc?.[i], vk = r.v || (P.v && P.v.d.hover ? P.v.k : G.lastV && Vs[G.lastV].d.hover ? G.lastV : VK.find(k => Vs[k].own && Vs[k].d.hover)), v = vk && Vs[vk], S_ = t => ['출발판', t]; if (!v || !v.own) return Talk.open([S_(`${r.n}. ${r.d}`), S_(r.v ? `참가하려면 ${VDEF[r.v].name} ${VDEF[r.v].kr}가 필요합니다. 지도의 물음표를 찾아보세요.` : '참가하려면 호버 탈것이 필요합니다.')], { at: r.pos });
+    const r = RACES[i], b = G.rc?.[i], vk = r.v || (P.v && canRace(P.v) ? P.v.k : G.lastV && canRace(Vs[G.lastV]) ? G.lastV : VK.find(k => Vs[k].own && canRace(Vs[k]))), v = vk && Vs[vk], S_ = t => ['출발판', t]; if (!v || !v.own) return Talk.open([S_(`${r.n}. ${r.d}`), S_(r.v ? `참가하려면 ${VDEF[r.v].name} ${VDEF[r.v].kr}가 필요합니다. 지도의 물음표를 찾아보세요.` : '참가하려면 호버 탈것이 필요합니다.')], { at: r.pos });
     Talk.open([S_(`${r.n}. ${r.d}`)], { at: r.pos, keep: 1, esc: 1, opts: [[`${v.d.name}${v.k === 'tank' ? '으로' : '로'} 출발`, `${(r.L / 1000).toFixed(1)} km · 관문 ${r.ng}개 · ${b ? `최고 ${b[0]}위 ${tm(b[1])}` : '첫 1위 고철 30'}`, () => this.start(i, vk)], ['다음에', null, null]] });
   },
   start(i, k, net) {

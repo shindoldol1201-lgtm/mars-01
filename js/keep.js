@@ -73,7 +73,7 @@ const canSave = () => !Net.on && ['play', 'pause'].includes(G.state) && G.pid &&
 // 화면 요소가 준비된 뒤 boot() 에서 한 번 부른다
 function keepInit() {
 // ── 창을 떠날 때: 멈추고 저장하고 소리를 끈다 ──
-function away() { if (canSave()) save(true); if (!Net.on && G.state === 'play' && !G.cine) pause(true); for (const k in K) K[k] = false; I.fire = I.alt = I.guard = false; I.stick = I.look = null; I.mx = I.my = 0; $('stick').style.display = 'none'; try { Snd.c && Snd.c.suspend(); } catch { } }
+function away() { if (canSave()) save(true); if (!Net.on && G.state === 'play' && !G.cine) pause(true); for (const k in K) K[k] = false; I.fire = I.alt = I.guard = I.down = false; I.stick = I.look = null; I.mx = I.my = 0; $('stick').style.display = 'none'; try { Snd.c && Snd.c.suspend(); } catch { } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) away(); else { Perf.reset(); try { Snd.c && Snd.c.resume(); } catch { } } }); addEventListener('pagehide', () => { if (canSave()) save(true); });
 addEventListener('pointerdown', () => { const c = Snd.c; if (c && c.state !== 'running' && c.state !== 'closed') try { c.resume(); } catch { } }, true);
 // 그래픽 메모리를 빼앗기면 (휴대폰에서 앱을 오갈 때) 저장해 두고 돌아오면 이어 간다

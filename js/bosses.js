@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────
-// bosses.js : 지역마다 하나씩 있는 거대 보스. 싸움터를 에너지 벽으로 막고 싸운다 (고속도로의 폭주족만 달리면서 싸운다)
+// bosses.js : 지역마다 하나씩 있는 거대 보스. 싸움터를 에너지 벽으로 막고 싸운다 (고속도로의 폭주족만 길을 따라 달아나며 싸운다)
 // ─────────────────────────────────────────────────────────────
 const GB = [
   { n: 'cret', no: 'Cret-01', kr: '고철 거인', b: 0, line: '저 고철 더미…… 움직여요! 칼이 떨어지는 자리를 피하세요!' },
@@ -7,7 +7,7 @@ const GB = [
   { n: 'memo', no: 'Memoryal-03', kr: '지워지지 않은 기억', b: 8, line: '저 큰 건 홀로그램이라 맞지 않아요. 바닥의 모니터가 본체예요!' },
   { n: 'drag', no: 'Drag-04', kr: '숲을 두른 용', b: 4, line: '머리 위예요! 내려올 때를 노려요!' },
   { n: 'tex', no: 'Tex-05', kr: '걸어 다니는 돌산', b: 3, line: '돌진하면 옆으로 피해요. 벽에 부딪히면 잠깐 기절할 거예요!' },
-  { n: 'burst', no: 'Burst-06', kr: '고속도로 폭주족', b: 2, line: '폭주족이에요! 탈것을 타고 같이 달리면서 쏴요!' },
+  { n: 'burst', no: 'Burst-06', kr: '고속도로 폭주족', b: 2, line: '폭주족이 지나가요! 탈것을 타고 뒤쫓으면서 쏴요!' },
   { n: 'snoex', no: 'Snoex-06', kr: '서리 거인', b: 6, line: '서리 거인이 깨어났어요. 곤봉 밑에 서 있지 마세요!' },
   { n: 'manta', no: 'Ray-07', kr: '거울 날개', b: 5, line: '물 위로 그림자가 지나가요. 날개 끝을 조심해요!' },
 ];
@@ -70,7 +70,7 @@ let BT = P;
 const TERR = { n: 'terr', no: 'Terr-0', kr: '고장 난 테라포밍 코어', b: 7, line: 'Terr-0이에요! 다 같이 덤벼야 해요!' };
 const Boss = {
   mk: [], fall_: [], on: null, A: null, wall: null, wo: 0, cars: [], beams: [],
-  has: n => (G.bs || []).includes(n), def: n => GB.find(b => b.n === n), at(b) { return b.n === 'terr' ? this.cr ||= { x: CR.x, z: CR.z, y: CR.f, r: 88 } : b.n === 'burst' ? this.road || (this.road = nearRoad(1290, 330)) : BARS[b.n]; },
+  has: n => (G.bs || []).includes(n), def: n => GB.find(b => b.n === n), at(b) { return b.n === 'terr' ? this.cr ||= { x: CR.x, z: CR.z, y: CR.f, r: 88 } : b.n === 'burst' ? this.patrol(b) : BARS[b.n]; },
   all() { return Net.on ? this.L9 ||= [...GB, TERR] : GB; },
   ok() { return !(Net.on && Net.busy()) && !IN && G.step > 0 && G.step !== 6 && !G.hush && !G.cine; },
   // ── 맞는 자리 ──
@@ -155,7 +155,7 @@ const Boss = {
   clear() { for (const q of this.mk) this.unmark(q); this.mk.length = 0; for (const f of this.fall_) f.m.removeFromParent(); this.fall_.length = 0; for (const q of this.beams) { q.m.removeFromParent(); q.m.material.dispose(); } this.beams.length = 0; },
   close(A, col) { this.A = A; if (!this.wall) { this.wall = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 96, 1, true), BMAT(1)); this.wall.frustumCulled = false; G.scene.add(this.wall); } const H_ = 75, u = this.wall.material.uniforms; this.wall.scale.set(A.r, H_, A.r); this.wall.position.set(A.x, A.y + H_ / 2 - 2, A.z); u.uS.value.set(A.r, H_); u.uP.value.set(A.x, A.y, A.z); u.uC.value.set(col); this.wo = 0; },
   begin(e, b, fol) {
-    G.boss = e; BT = P; e.sq = undefined; e.la_ = null; this.inn = fol ? 0 : 1; if (b.n === 'terr') { e.calm = 0; e.co = 1; e.aggro = 999; } BNet.start(b, fol); G.bn = null; this.on = b; this.st0 = 0; for (const q of [...E]) if (q !== e && (!q.tag || Math.hypot(q.pos.x - e.pos.x, q.pos.z - e.pos.z) < BR + 40)) killE(q, E.indexOf(q)); G.shots.length = 0; e.on = 1; e.act = null; e.cdA = 3.2; e.t0 = 0; e.wake = 2.6; e.shield = 1; if (b.n !== 'burst') this.close({ ...this.at(b), r: b.n === 'terr' ? 88 : BR - 5 }, ['#a88f6a', '#b98591', '#a5674f', '#a5674f', '#7f9a6c', '#6f9aa0', '#8298b8', '#8a7a9a', '#5f86b8'][b.b]); if (b.n === 'terr') this.wall.material.uniforms.uC.value.set('#9a5f7a'); if (fol) e.wake = .3;
+    G.boss = e; BT = P; e.sq = undefined; e.la_ = null; this.inn = fol ? 0 : 1; if (b.n === 'terr') { e.calm = 0; e.co = 1; e.aggro = 999; } BNet.start(b, fol); G.bn = null; this.on = b; this.st0 = 0; for (const q of [...E]) if (q !== e && q.lead !== e && (!q.tag || Math.hypot(q.pos.x - e.pos.x, q.pos.z - e.pos.z) < BR + 40)) killE(q, E.indexOf(q)); G.shots.length = 0; e.on = 1; e.act = null; e.cdA = 3.2; e.t0 = 0; e.wake = 2.6; e.shield = 1; if (b.n !== 'burst') this.close({ ...this.at(b), r: b.n === 'terr' ? 88 : BR - 5 }, ['#a88f6a', '#b98591', '#a5674f', '#a5674f', '#7f9a6c', '#6f9aa0', '#8298b8', '#8a7a9a', '#5f86b8'][b.b]); if (b.n === 'terr') this.wall.material.uniforms.uC.value.set('#9a5f7a'); if (fol) e.wake = .3;
     banner(b.no, b.kr); this.roar(e, 1); G.shake = 1; G.say('RATTY-11', b.line, 4.5); if (this[b.n + '_go']) this[b.n + '_go'](e);
   },
   roar(e, v = 1) { if (e.n === 'memo') { Snd.tone(140, 1.4, 'triangle', .1, 0, 3); Snd.noise(.8, 2400, .12, 0, 'bandpass', 500); return; } const r = { cret: 60, snoex: 48, skole: 80, drag: 95, tex: 52, manta: 130, burst: 70 }[e.n] || 55; Snd.noise(1.9, r * 11, .5 * v, 0, 'lowpass', 90); Snd.noise(1.4, r * 5, .4 * v, 0, 'bandpass', r * 2); Snd.tone(r, 1.8, 'triangle', .28 * v, 0, .55); Snd.stomp && Snd.stomp(.7 * v, .55); },
@@ -170,14 +170,14 @@ const Boss = {
     this.ck = (this.ck || 0) - dt; if (this.cm && !G.boss) this.cm.visible = false; this.marks(dt); this.falls(dt); this.beamT(dt); const w = this.wall; if (w) { this.wo = damp(this.wo, this.A ? 1 : 0, 3, dt); w.visible = this.wo > .02; w.material.uniforms.uO.value = this.wo > .98 ? 1 : this.wo; }
     if (!this.ok()) { if (!IN && E.some(e => e.k === 'giant' || e.co)) { this.end(); for (const e of [...E]) if (e.k === 'giant' || e.co) killE(e, E.indexOf(e)); } else if (IN) return; return; }
     if (Net.on) BNet.tick(dt); else BT = P;
-    if (!G.boss && this.A) { this.A = null; this.clear(); }
+    this.pt = (this.pt || 0) + dt; if (this.bw > 0) this.bw -= dt; if (!G.boss && this.A) { this.A = null; this.clear(); }
     if (this.A) { const A = this.A, p = P.pos, lim = A.r - 1.5 - (P.v ? P.v.d.r * .6 : 0), dx = p.x - A.x, dz = p.z - A.z, d = Math.hypot(dx, dz); if (d < lim - 1) this.inn = 1; if (!this.inn) { if (d > 340 && !P.dead) return this.end(); } else if (d > lim && !P.dead && !Ride.on) { this.move(A.x + dx / d * lim, A.z + dz / d * lim, -dx / d, -dz / d); if (d > lim + .05 && !(this.wt > 0)) { this.wt = .5; Snd.tone(210, .25, 'triangle', .07, 0, 1.6); } } this.wt = (this.wt || 0) - dt; }
     if (this.on) { G.fight = 3; if (G.boss) this.st0 += dt; return; }
     // 싸움 전: 멀리서도 보이도록 미리 세워 둔다
     for (const b of this.all()) {
       if (this.has(b.n)) { if (b.e && !b.e.dead) killE(b.e, E.indexOf(b.e)); b.e = null; continue; } const c = this.at(b), D = Math.hypot(c.x - P.pos.x, c.z - P.pos.z); let e = b.e; if (e && e.dead) e = b.e = null; if (D > 900) { if (e) { killE(e, E.indexOf(e)); b.e = null; } continue; } if (!e && D < 820) { if (b.n === 'terr') { e = b.e = spawn('boss', c.x, c.z, { tag: 'boss' }); e.co = e.calm = 1; this.form2(e, 1); e.hp = e.max = 3400; } else e = b.e = spawn(b.n, c.x, c.z, { tag: 'giant' }); e.shield = 1; e.home = c; }
       if (e && Net.on && !P.dead && !G.tr && D < (b.n === 'burst' ? 220 : 320) && BNet.mates(b).some(r => r.b.al)) { this.begin(e, b, 1); return; }
-      if (e && !P.dead && !G.talk && !G.tr && !G.boss && !Story.h && !(Story.mule && Story.mule.go) && !G.drop && Ride_ok() && (b.n === 'burst' ? D < 75 : D < (b.n === 'terr' ? 62 : BR - 28) && P.pos.y - c.y < 60)){ this.begin(e, b); return; }
+      if (e && !P.dead && !G.talk && !G.tr && !G.boss && !Story.h && !(Story.mule && Story.mule.go) && !G.drop && Ride_ok() && (b.n === 'burst' ? D < 90 && !(this.bw > 0) : D < (b.n === 'terr' ? 62 : BR - 28) && P.pos.y - c.y < 60)){ this.begin(e, b); return; }
     }
   },
   pts() { return this.ok() ? this.all().filter(b => !this.has(b.n)).map(b => { const c = this.at(b); return { x: c.x, z: c.z, r: 60 }; }) : []; },
@@ -355,29 +355,43 @@ const Boss = {
   burst_mk(e) { e.car = 1; e.hs = []; e.vel = new V3(); }, buggy_mk(e) { e.car = 1; e.hs = []; }, muscle_mk(e) { e.car = 1; e.hs = []; },
   lane(x, z) { const N = this.RL ||= RP.filter(p => p.k === 0); let b = 0, bd = 1e9; for (let i = 0; i < N.length; i++) { const d = (N[i].x - x) ** 2 + (N[i].z - z) ** 2; if (d < bd) { bd = d; b = i; } } return b; },
   lp(u, o) { const N = this.RL, n = N.length, i = Math.floor(u), f = u - i, a = N[((i % n) + n) % n], b = N[(((i + 1) % n) + n) % n]; o.x = lerp(a.x, b.x, f); o.z = lerp(a.z, b.z, f); o.ry = Math.atan2(b.x - a.x, b.z - a.z); return o; },
-  burst_go(e) { this.cx = 0; this.crew(e, 4); e.u = null; },
-  crew(e, n) { for (let i = 0; i < n; i++) { const c = spawn(i & 1 ? 'muscle' : 'buggy', e.pos.x + rand(-14, 14), e.pos.z + rand(-14, 14), { tag: 'giant' }); c.on = 1; c.cdA = 1; c.lead = e; c.ix = this.cx = (this.cx || 0) + 1; c.g.traverse(m => { if (m.isMesh) for (const k in c.g.p) if (c.g.p[k] === m) m.geometry = GEO[c.n + '.' + k + '@1'] || m.geometry; }); c.wd = c.n; c.gc = rand(1, 3); this.cars.push(c); } },
+  // 길 위의 자리를 도로 점 번호(소수)로 바꾼다
+  lu(x, z) { const i = this.lane(x, z), a = this.RL[i], b = this.RL[(i + 1) % this.RL.length], dx = b.x - a.x, dz = b.z - a.z; return i + clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1), -.5, .5); },
+  // 싸우기 전에는 고속도로 지역의 길을 왕복한다. 모두에게 같은 시계를 써서 함께하기에서도 같은 자리에 있다
+  patrol(b) {
+    const c = this.road ||= { x: 0, z: 0, ry: 0, v: 14 }; if (this.on === b && G.boss) { c.x = G.boss.pos.x; c.z = G.boss.pos.z; return c; } const l = Net.on && BNet.mates(b).find(r => r.b.al && r.b.st); if (l) { c.x = l.b.x; c.z = l.b.z; c.ry = l.b.yaw; return c; }
+    const s = this.ps ||= [this.lane(1290, 560), this.lane(1290, -560)], L = Math.abs(s[1] - s[0]), t = (Net.on ? (window.__now ?? Date.now()) / 1000 % 1e6 : this.pt || 0) * c.v / 11.7 + L * .15, k = t % (2 * L), f = k < L, u = Math.min(s[0], s[1]) + (f ? k : 2 * L - k); this.lp(u, c); if (!f) c.ry += Math.PI; return c;
+  },
+  burst_go(e) { if (!this.cars.length) { this.cx = 0; this.crew(e, 4); } e.dr = 0; e.far = 0; },
+  // 차마다 정해진 자리: [길 가운데에서 옆으로, 트럭에서 앞뒤로]
+  SL: [[5, -31], [-5, -40], [-5, 33], [5, -56], [-5, -65], [5, 42], [-5, 57], [5, -80]],
+  crew(e, n) { for (let i = 0; i < n; i++) { const q = this.SL[(this.cx || 0) % 8], s = Math.sin(e.yaw), k = Math.cos(e.yaw), c = spawn(i & 1 ? 'muscle' : 'buggy', e.pos.x + s * q[1] + k * q[0], e.pos.z + k * q[1] - s * q[0], { tag: 'giant' }); c.yaw = e.yaw; c.vel.copy(e.vel); c.on = 1; c.cdA = 1; c.lead = e; c.ix = this.cx = (this.cx || 0) + 1; c.g.traverse(m => { if (m.isMesh) for (const k in c.g.p) if (c.g.p[k] === m) m.geometry = GEO[c.n + '.' + k + '@1'] || m.geometry; }); c.wd = c.n; c.gc = rand(1, 3); this.cars.push(c); } },
   drive(e, dt, tx, tz, vx, vz, top) { const k = e.n === 'burst' ? 1.1 : 1.7; let wx = (tx - e.pos.x) * k + vx, wz = (tz - e.pos.z) * k + vz; const l = Math.hypot(wx, wz); if (l > top) { wx *= top / l; wz *= top / l; } e.vel.x = damp(e.vel.x, wx, e.n === 'burst' ? 1.6 : 2.6, dt); e.vel.z = damp(e.vel.z, wz, e.n === 'burst' ? 1.6 : 2.6, dt); const sp = Math.hypot(e.vel.x, e.vel.z); e.pos.x += e.vel.x * dt; e.pos.z += e.vel.z * dt; const y1 = e.yaw; if (sp > 3) e.yaw += clamp(angDiff(Math.atan2(e.vel.x, e.vel.z), e.yaw) * 5, -2.6, 2.6) * dt; const s = Math.sin(e.yaw), c = Math.cos(e.yaw), L = 3.6 * e.s, a = gY(e.pos.x + s * L, e.pos.z + c * L), b = gY(e.pos.x - s * L, e.pos.z - c * L), h = Math.max(gY(e.pos.x, e.pos.z), (a + b) / 2) + .4; e.pos.y = damp(e.pos.y, h, 9, dt); if (e.pos.y < h - 1) e.pos.y = h - 1; e.pc = damp(e.pc || 0, -Math.atan2(a - b, 2 * L), 6, dt); e.bk = damp(e.bk || 0, clamp((e.yaw - y1) / Math.max(dt, .001) * -.28, -.4, .4), 4, dt); e.g.position.copy(e.pos); e.g.position.y += Math.sin(e.t * 2.3 + e.s) * .12; e.g.rotation.set(e.pc, e.yaw, e.bk, 'YXZ'); const fr = e.g.p.fire; fr.scale.setScalar(clamp(sp / 26, .3, 1.35) * rand(.8, 1.15)); if (sp > 6 && Math.random() < dt * 16) bdu(e.pos.x - s * L, e.pos.y, e.pos.z - c * L, G.dustC(), 1, 3, .26 * e.s); },
   burst(e, dt, on) {
-    if (!on) { const c = this.at(this.def('burst')); if (!e.set) { e.set = 1; e.yaw = c.ry; e.vel.set(0, 0, 0); } this.drive(e, dt, c.x, c.z, 0, 0, 8); return; }
-    const V_ = BT.v || BT, ps = Math.hypot(V_.vel.x, V_.vel.z), D = Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z); if (D > 300) { this.far = (this.far || 0) + dt; if (this.far > 5) { this.far = 0; G.say('RATTY-11', '폭주족을 놓쳤어요. 고속도로로 돌아가면 다시 만날 거예요.'); this.end(); return; } } else this.far = 0;
-    const i = this.lane(BT.pos.x, BT.pos.z), N = this.RL, o = this.o_ ||= {}; this.lp(i, o); const near = roadD(BT.pos.x, BT.pos.z) < 60; if (!e.dr) { const h = BT.v ? BT.v.yaw : e.yaw; e.dr = Math.cos(angDiff(h, o.ry)) >= 0 ? 1 : -1; } else if (ps > 12) { const c = Math.cos(angDiff(Math.atan2(V_.vel.x, V_.vel.z), o.ry)); if (Math.abs(c) > .5 && Math.sign(c) !== e.dr) { e.rv = (e.rv || 0) + dt; if (e.rv > 1.2) { e.dr *= -1; e.rv = 0; } } else e.rv = 0; }
-    e.run = damp(e.run ?? 0, ps > 9 && near ? 1 : 0, 1.4, dt); const run = e.run > .5; if (!run && !P.v && !e.tip && this.st0 > 5) { e.tip = 1; G.say('RATTY-11', '걸어서는 못 당해요. 탈것을 부르세요!', 3); }
-    // 달릴 때: 앞에 있다가 옆으로, 다시 앞으로. 멈추면 둘레를 돈다
-    const lead = 34 + Math.sin(e.t0 * .33) * 26, sp = Math.max(ps, 16); if (run) { const u = i + e.dr * lead / 11.7; this.lp(u, o); const y = o.ry + (e.dr < 0 ? Math.PI : 0); e.ry_ = y; const sd = (e.t0 % 24 < 12 ? 1 : -1) * (lead < 24 ? 15 : 3); this.drive(e, dt, o.x + Math.cos(y) * sd, o.z - Math.sin(y) * sd, Math.sin(y) * sp, Math.cos(y) * sp, 74); } else { const w = Math.atan2(e.pos.x - BT.pos.x, e.pos.z - BT.pos.z) + .5; this.drive(e, dt, BT.pos.x + Math.sin(w) * 52, BT.pos.z + Math.cos(w) * 52, 0, 0, 30); }
-    const gn = e.g.p.gun; gn.rotation.y = clamp(angDiff(Math.atan2(BT.pos.x - e.pos.x, BT.pos.z - e.pos.z), e.yaw), -2.8, 2.8); if (e.hp < e.max * .5 && !e.w2) { e.w2 = 1; this.crew(e, 4); banner('Burst-06', '지원 차량이 몰려온다'); this.roar(e, .8); } this.go(e, run && lead > 26 ? ['mines', 'fire', 'fire'] : ['fire', 'ram']); this.rumble(e, D, dt);
+    const o = this.o_ ||= {}, q = this.o2 ||= {}; if (!on) { const c = this.at(this.def('burst')); if (!e.set) { e.set = 1; e.yaw = c.ry; e.vel.set(Math.sin(c.ry) * c.v, 0, Math.cos(c.ry) * c.v); } e.ry_ = c.ry; e.sp_ = c.v; if (!this.cars.length) { this.cx = 0; this.crew(e, 4); } this.drive(e, dt, c.x, c.z, Math.sin(c.ry) * c.v, Math.cos(c.ry) * c.v, 40); this.rumble(e, Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z), dt); return; }
+    const D = Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z); if (D > 420) { this.far = (this.far || 0) + dt; if (this.far > 4) { this.far = 0; this.bw = 30; G.say('RATTY-11', '폭주족을 놓쳤어요. 고속도로에 가면 다시 만날 거예요.'); this.end(); return; } } else this.far = 0;
+    // 트럭은 멈추지도 돌아서지도 않고 길을 따라 달아난다. 멀리 뒤처지면 조금 늦춰 따라잡을 틈을 준다
+    const n = this.RL.length, u = this.lu(e.pos.x, e.pos.z); this.lp(u, o); if (!e.dr || BNet.fol()) e.dr = Math.cos(angDiff(e.yaw, o.ry)) >= 0 ? 1 : -1;
+    let gap = (u - this.lu(BT.pos.x, BT.pos.z)) * e.dr; gap = ((gap + n * 1.5) % n - n / 2) * 11.7; e.gap = gap; const top = BT.v ? clamp(BT.v.d.speed * .76, 18, 34) : 17; e.sp_ = damp(e.sp_ ?? 14, top * (e.stg > 0 ? .6 : gap <= 0 ? 1.1 : !BT.v && gap > 230 ? 1 : 1 - .42 * sstep(75, 190, gap)), .8, dt);
+    this.lp(u + e.dr * 1.6, q); const y = e.ry_ = Math.atan2(q.x - o.x, q.z - o.z); this.drive(e, dt, o.x, o.z, Math.sin(y) * e.sp_, Math.cos(y) * e.sp_, 44); if (!P.v && !e.tip && this.st0 > 4) { e.tip = 1; G.say('RATTY-11', '걸어서는 못 따라가요. 탈것을 타고 뒤쫓아요!', 3); }
+    const gn = e.g.p.gun; gn.rotation.y = clamp(angDiff(Math.atan2(BT.pos.x - e.pos.x, BT.pos.z - e.pos.z), e.yaw), -2.8, 2.8); if (e.hp < e.max * .5 && !e.w2) { e.w2 = 1; this.crew(e, 4); banner('Burst-06', '지원 차량이 합류했다'); this.roar(e, .8); } this.go(e, gap > 12 ? ['mines', 'fire', 'ram'] : ['fire', 'ram']); this.rumble(e, D, dt);
   },
-  rumble(e, D, dt) { if ((e.rm = (e.rm || 0) - dt) < 0) { e.rm = .42; const k = near01(D, 14, 160); Snd.noise(.55, 170, .28 * k, 0, 'lowpass', 90); Snd.tone(46, .5, 'sawtooth', .05 * k, 0, 1.1); } },
+  // 길에 있던 짐꾼과 순찰기는 트럭 무리가 오면 길가로 비켜선다
+  shoo(e, dt) { const s = Math.sin(e.yaw), c = Math.cos(e.yaw); for (const m of Mach.l) { const dx = m.x - e.pos.x, dz = m.z - e.pos.z, f = dx * s + dz * c; if (f < -95 || f > 105) continue; const g = dx * c - dz * s, a = Math.abs(g); if (a > 13) continue; const k = (g < 0 ? -1 : 1) * Math.min(13.2 - a, 9 * dt); m.x += c * k; m.z -= s * k; } },
+  rumble(e, D, dt) { this.shoo(e, dt); if ((e.rm = (e.rm || 0) - dt) < 0) { e.rm = .42; const k = near01(D, 14, 160); Snd.noise(.55, 170, .28 * k, 0, 'lowpass', 90); Snd.tone(46, .5, 'sawtooth', .05 * k, 0, 1.1); } },
   a_mines(e) { const N = 6; return { cd: 1.8, f: (a, dt) => { if (a.k < N && a.t > a.k * .3) { const s = Math.sin(e.yaw), c = Math.cos(e.yaw), g = rand(-6, 6); this.drop(e, e.pos.x - s * 18 + c * g, e.pos.z - c * 18 - s * g, 5.2, 1.25, _b1.set(e.pos.x - s * 14, e.pos.y + 6, e.pos.z - c * 14), 'barrier.body', 1.5, { dmg: 7, up: 5 }); a.k++; Snd.door(); } return a.t > N * .3 + .6 ? 1 : 0; } }; },
   a_fire(e) { const N = e.hp < e.max * .5 ? 5 : 3; return { cd: 1.7, f: (a, dt) => { if (a.k < N && a.t > .3 + a.k * .42) { const V_ = BT.v || BT, m = e.g.p.gun.localToWorld(new V3(0, .35, 2.2)), T = 1.15, x = BT.pos.x + V_.vel.x * T * rand(.75, 1.1) + rand(-3, 3), z = BT.pos.z + V_.vel.z * T * rand(.75, 1.1) + rand(-3, 3); this.drop(e, x, z, 6.5, T, m, 'rockC.body', 1.1, { dmg: 8, up: 9 }); bfx(m, 1); Snd.shot('cannon'); a.k++; } return a.t > .6 + N * .42 ? 1 : 0; } }; },
-  a_ram(e) { return { cd: 1.2, f: (a, dt) => { if (!a.m) { a.m = 1; Snd.noise(1, 300, .4, 0, 'lowpass', 900); FX.spark(e.c, 20, '#ffb066', 10); for (const c of this.cars) c.rm_ = 2.2; } return a.t > 2.2 ? 1 : 0; } }; },
+  // 일제 사격: 신호를 주고 모든 차가 한꺼번에 쏜다
+  a_ram(e) { return { cd: 1.4, f: (a, dt) => { if (!a.m) { a.m = 1; Snd.noise(1, 300, .4, 0, 'lowpass', 900); FX.spark(e.c, 20, '#ffb066', 10); } if (a.m < 2 && a.t > .9) { a.m = 2; this.cars.forEach((c, i) => { c.sb = 5; c.gc = i * .07; }); } return a.t > 2.6 ? 1 : 0; } }; },
   buggy(e, dt) { this.gang(e, dt); }, muscle(e, dt) { this.gang(e, dt); },
   gang(e, dt) {
-    const L = e.lead, i = this.cars.indexOf(e), V_ = BT.v || BT; if (!L || L.dead) { this.fall(e); return; } const run = L.run > .5, y = L.ry_ ?? L.yaw, S = [[-17, 10], [17, 8], [-15, -16], [15, -18], [-26, -4], [26, -6], [-8, 26], [9, -30]][i % 8], W = Math.sin(e.t * .7 + i * 2) * 5; let tx, tz, vx = 0, vz = 0; const sp = Math.max(16, Math.hypot(V_.vel.x, V_.vel.z)); e.rm_ = (e.rm_ || 0) - dt; if (run) { const ox = S[0] + W, oz = S[1] + W; const cx = lerp(L.pos.x, BT.pos.x, .5), cz = lerp(L.pos.z, BT.pos.z, .5); tx = cx + Math.cos(y) * ox + Math.sin(y) * oz; tz = cz - Math.sin(y) * ox + Math.cos(y) * oz; vx = Math.sin(y) * sp; vz = Math.cos(y) * sp; } else { const w = Math.atan2(e.pos.x - BT.pos.x, e.pos.z - BT.pos.z) + .7; tx = BT.pos.x + Math.sin(w) * (26 + i * 3); tz = BT.pos.z + Math.cos(w) * (26 + i * 3); } if (e.rm_ > 0 && i % 2 === 0) { tx = BT.pos.x + V_.vel.x * .3; tz = BT.pos.z + V_.vel.z * .3; } this.drive(e, dt, tx, tz, vx, vz, run ? 80 : 30);
-    for (const c of this.cars) if (c !== e && !c.die) { const dx = e.pos.x - c.pos.x, dz = e.pos.z - c.pos.z, d = Math.hypot(dx, dz) || 1; if (d < 9) { e.pos.x += dx / d * (9 - d) * .5; e.pos.z += dz / d * (9 - d) * .5; } } if (!(e.rm_ > 0)) { const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, d = Math.hypot(dx, dz) || 1; if (d < 13) { e.pos.x += dx / d * (13 - d) * Math.min(1, dt * 6); e.pos.z += dz / d * (13 - d) * Math.min(1, dt * 6); } }
+    const L = e.lead, i = this.cars.indexOf(e); if (!L || L.dead) { if (this.on) this.fall(e); else { this.cars = this.cars.filter(c => c !== e); killE(e, E.indexOf(e)); } return; } e.shield = L.on ? 0 : 1;
+    // 트럭의 앞뒤에서 줄지어 달린다
+    const S = this.SL[(e.ix - 1) % 8], o = this.o3 ||= {}, q = this.o4 ||= {}, d_ = Math.cos(angDiff(L.ry_ ?? L.yaw, this.lp(this.lu(L.pos.x, L.pos.z), o).ry)) >= 0 ? 1 : -1, u = this.lu(L.pos.x, L.pos.z) + d_ * S[1] / 11.7; this.lp(u, o); this.lp(u + d_ * 1.2, q); const y = Math.atan2(q.x - o.x, q.z - o.z), sd = S[0] + Math.sin(e.t * .7 + i * 2) * 1.3, sp = L.sp_ ?? 14; this.drive(e, dt, o.x + Math.cos(y) * sd, o.z - Math.sin(y) * sd, Math.sin(y) * sp, Math.cos(y) * sp, 60);
+    for (const c of this.cars) if (c !== e && !c.die) { const dx = e.pos.x - c.pos.x, dz = e.pos.z - c.pos.z, d = Math.hypot(dx, dz) || 1; if (d < 9) { e.pos.x += dx / d * (9 - d) * .5; e.pos.z += dz / d * (9 - d) * .5; } } { const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, d = Math.hypot(dx, dz) || 1; if (d < 13) { e.pos.x += dx / d * (13 - d) * Math.min(1, dt * 6); e.pos.z += dz / d * (13 - d) * Math.min(1, dt * 6); } }
     { const dx = e.pos.x - L.pos.x, dz = e.pos.z - L.pos.z, d = Math.hypot(dx, dz) || 1; if (d < 17) { e.pos.x += dx / d * (17 - d); e.pos.z += dz / d * (17 - d); } }
     const D = Math.hypot(P.pos.x - e.pos.x, P.pos.z - e.pos.z); if (e.n === 'buggy') e.g.p.gun.rotation.y = angDiff(Math.atan2(P.pos.x - e.pos.x, P.pos.z - e.pos.z), e.yaw); if ((e.bt = (e.bt || 0) - dt) <= 0 && D < 4 + (P.v ? P.v.d.r : .5)) { e.bt = 2; this.hurt(e, 6, e.pos.x, e.pos.z, 10); Snd.punch(1); if (P.v) hurtE(e, 40, e.c); FX.spark(e.c, 14, '#ffd592', 9); }
-    if ((e.gc -= dt) < 0 && D < 90 && !BT.dead && !(L.wake > 0)) { e.gc = e.sb > 0 ? .16 : rand(2.8, 4.6); e.sb = e.sb > 0 ? e.sb - 1 : 3; const m = _b1.set(e.pos.x, e.pos.y + 4.6, e.pos.z).clone(), V2 = this.pl(D / 75); V2.x += rand(-1.5, 1.5); V2.z += rand(-1.5, 1.5); this.shot(e, m, V2, 75, 3, '#e0a05c', .28); Snd.shot('blast'); }
+    if ((e.gc -= dt) < 0 && D < 115 && L.on && !BT.dead && !(L.wake > 0) && !(L.stg > 0)) { e.gc = e.sb > 0 ? .16 : rand(2.8, 4.6); e.sb = e.sb > 0 ? e.sb - 1 : 3; const m = _b1.set(e.pos.x, e.pos.y + 4.6, e.pos.z).clone(), V2 = this.pl(D / 75); V2.x += rand(-3.4, 3.4); V2.z += rand(-3.4, 3.4); this.shot(e, m, V2, 75, 2.4, '#e0a05c', .28); Snd.shot('blast'); }
   },
 
   // ══ Terr-0 두 번째 모습 ══

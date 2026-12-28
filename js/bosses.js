@@ -85,7 +85,7 @@ const Boss = {
   },
   CO: {
     cret: [['body', 0, 10.4, 2.7, 1.25], ['foreL', 3.7, 6.4, 1.5, 1.15], ['shinR', -1.7, 3.6, 1.6, 1.15], ['head', 0, 13.6, 1.8, 1.1]], tex: [['head', 0, 3.4, 6.9, 1.1], ['body', 3.4, 3.4, .6, 1.2], ['body', -3.4, 3.4, .6, 1.2], ['tail1', 0, 3.6, -7.6, 1]],
-    manta: [['body', 0, -.9, 1.4, 1.25], ['body', 0, .3, 4.3, 1.1], ['tail0', 0, 0, -6.4, 1]], memo: [['body', 0, 3.9, 2.1, 1.5], ['body', 0, 1.5, 2, 1.3]], burst: [['body', 0, 3, -6.4, 1.4], ['body', 3, 3.1, .5, 1.3], ['body', -3, 3.1, .5, 1.3]],
+    manta: [['body', 0, -.9, 1.4, 1.25], ['body', 0, .3, 4.3, 1.1], ['tail0', 0, 0, -6.4, 1]], memo: [['body', 0, 3.9, 2.1, 1.5], ['body', 0, 1.5, 2, 1.3]], burst: [['body', 0, 3.35, -7.1, 1.4], ['body', 3, 3.1, .5, 1.3], ['body', -3, 3.1, .5, 1.3]],
     terr: [['body', 0, 7.2, 2.4, 1.2], ['head', 0, 10.2, 1.8, 1], ['handL', 5.6, 5.4, 2.4, 1.1], ['handR', -5.6, 5.4, 2.4, 1.1]],
   },
   open(e, T) { if (e.n === 'buggy' || e.n === 'muscle') return; const L = this.CO[e.f2 ? 'terr' : e.n], n = L ? L.length : 3; // 사람 쪽에서 보이는 자리에만 연다
@@ -380,7 +380,7 @@ const Boss = {
   shoo(e, dt) { const s = Math.sin(e.yaw), c = Math.cos(e.yaw); for (const m of Mach.l) { const dx = m.x - e.pos.x, dz = m.z - e.pos.z, f = dx * s + dz * c; if (f < -95 || f > 105) continue; const g = dx * c - dz * s, a = Math.abs(g); if (a > 13) continue; const k = (g < 0 ? -1 : 1) * Math.min(13.2 - a, 9 * dt); m.x += c * k; m.z -= s * k; } },
   rumble(e, D, dt) { this.shoo(e, dt); if ((e.rm = (e.rm || 0) - dt) < 0) { e.rm = .42; const k = near01(D, 14, 160); Snd.noise(.55, 170, .28 * k, 0, 'lowpass', 90); Snd.tone(46, .5, 'sawtooth', .05 * k, 0, 1.1); } },
   a_mines(e) { const N = 6; return { cd: 1.8, f: (a, dt) => { if (a.k < N && a.t > a.k * .3) { const s = Math.sin(e.yaw), c = Math.cos(e.yaw), g = rand(-6, 6); this.drop(e, e.pos.x - s * 18 + c * g, e.pos.z - c * 18 - s * g, 5.2, 1.25, _b1.set(e.pos.x - s * 14, e.pos.y + 6, e.pos.z - c * 14), 'barrier.body', 1.5, { dmg: 7, up: 5 }); a.k++; Snd.door(); } return a.t > N * .3 + .6 ? 1 : 0; } }; },
-  a_fire(e) { const N = e.hp < e.max * .5 ? 5 : 3; return { cd: 1.7, f: (a, dt) => { if (a.k < N && a.t > .3 + a.k * .42) { const V_ = BT.v || BT, m = e.g.p.gun.localToWorld(new V3(0, .35, 2.2)), T = 1.15, x = BT.pos.x + V_.vel.x * T * rand(.75, 1.1) + rand(-3, 3), z = BT.pos.z + V_.vel.z * T * rand(.75, 1.1) + rand(-3, 3); this.drop(e, x, z, 6.5, T, m, 'rockC.body', 1.1, { dmg: 8, up: 9 }); bfx(m, 1); Snd.shot('cannon'); a.k++; } return a.t > .6 + N * .42 ? 1 : 0; } }; },
+  a_fire(e) { const N = e.hp < e.max * .5 ? 5 : 3; return { cd: 1.7, f: (a, dt) => { if (a.k < N && a.t > .3 + a.k * .42) { const V_ = BT.v || BT, m = e.g.p.gun.localToWorld(new V3(0, .35, 3.2)), T = 1.15, x = BT.pos.x + V_.vel.x * T * rand(.75, 1.1) + rand(-3, 3), z = BT.pos.z + V_.vel.z * T * rand(.75, 1.1) + rand(-3, 3); this.drop(e, x, z, 6.5, T, m, 'rockC.body', 1.1, { dmg: 8, up: 9 }); bfx(m, 1); Snd.shot('cannon'); a.k++; } return a.t > .6 + N * .42 ? 1 : 0; } }; },
   // 일제 사격: 신호를 주고 모든 차가 한꺼번에 쏜다
   a_ram(e) { return { cd: 1.4, f: (a, dt) => { if (!a.m) { a.m = 1; Snd.noise(1, 300, .4, 0, 'lowpass', 900); FX.spark(e.c, 20, '#ffb066', 10); } if (a.m < 2 && a.t > .9) { a.m = 2; this.cars.forEach((c, i) => { c.sb = 5; c.gc = i * .07; }); } return a.t > 2.6 ? 1 : 0; } }; },
   buggy(e, dt) { this.gang(e, dt); }, muscle(e, dt) { this.gang(e, dt); },

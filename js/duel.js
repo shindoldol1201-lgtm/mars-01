@@ -2,19 +2,22 @@
 LOOK.lava = ['{ float a_=vn(vO.xy*1.5+vO.z*1.1),b_=vn(vO.zy*1.7-vO.x*.9+7.),k_=1.-smoothstep(.02,.1,abs(a_-b_)); float p_=.72+.28*sin(uTime*2.6+vO.y*.8); col=mix(col*vec3(.62,.55,.58),vec3(.98,.47,.2),k_*p_); col=mix(col,vec3(1.,.83,.5),smoothstep(.75,1.,k_)*p_*.8); }', ''];
 LOOK.blaze = ['{ float n_=vn(vec2(vO.x*2.+vO.z*2.,vO.y*1.6-uTime*2.4)); col=mix(vec3(.86,.33,.16),vec3(1.,.72,.34),smoothstep(.3,.62,n_)); col=mix(col,vec3(1.,.94,.76),smoothstep(.66,.84,n_)); }', ''];
 const heatMat = lookMat;
+// 변신 전(배우는 구간)과 변신 뒤(제대로 겨루는 구간). iv: 무적 시간, cue: 맞기 몇 초 전에 번쩍이나, gap: 공격 사이 쉬는 시간, trk: 치켜든 칼이 따라오는 빠르기, stop: 따라오기를 멈추는 때
+const DUEL = [{ iv: .6, cue: .52, hurt: .8, gap: 1.35, trk: .55, stop: .85 }, { iv: .5, cue: .42, hurt: 1.3, gap: .5, trk: 1.5, stop: .55 }];
 const Duel = {
   rt: 9, cd: 0, cnt: 0, slow: 0, pf: 0, fin: null, re: 0, d: new V3(), p0: new V3(), T: .5,
   on() { const e = G.boss; return !!(e && e.n === 'cret' && Boss.on && !e.die); },
   reset() { this.rt = 9; this.cnt = this.slow = this.pf = 0; if (this.fin) { this.fin = null; P.vel.set(0, 0, 0); } },
 
   // ══ 회피 ══
+  get lv() { return DUEL[G.boss && G.boss.p2 ? 1 : 0]; },
   roll() {
-    if (!this.on() || G.state !== 'play' || P.dead || G.tr || G.talk || G.cine || this.fin || Ride.on || this.cd > 0) return; if (G.energy < .06) return void Snd.tone(150, .08, 'square', .04);
-    if (inp.mag > .1) this.d.set(inp.x, 0, inp.z).normalize(); else this.d.set(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)); this.rt = 0; this.pf = 0; this.cd = .72; this.p0.copy(P.pos); G.energy = Math.max(0, G.energy - .15); Snd.noise(.28, 500, .22, 0, 'bandpass', 2200); FX.dust(P.pos.x, P.pos.y + .1, P.pos.z, G.dustC(), 9, 5, P.v ? .6 : .32);
+    if (this.on() && this.cd > 0 && this.cd < .3) { this.buf = this.cd + .05; return; } if (!this.on() || G.state !== 'play' || P.dead || G.tr || G.talk || G.cine || this.fin || Ride.on || this.cd > 0) return; if (G.energy < .06) return void Snd.tone(150, .08, 'square', .04);
+    if (inp.mag > .1) this.d.set(inp.x, 0, inp.z).normalize(); else this.d.set(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)); this.rt = 0; this.pf = 0; this.cd = .85; this.buf = 0; if (this.ht < .35 && !G.boss.p2) this.say('조금 늦었어요', .8); this.p0.copy(P.pos); G.energy = Math.max(0, G.energy - .15); Snd.noise(.28, 500, .22, 0, 'bandpass', 2200); FX.dust(P.pos.x, P.pos.y + .1, P.pos.z, G.dustC(), 9, 5, P.v ? .6 : .32);
   },
-  safe() { return this.rt < (P.v ? .4 : .44); },
+  safe() { return this.rt < this.lv.iv; },
   // 맞는 순간 불린다. 피하고 있었으면 참
-  evade(plain) { if (this.fin) return true; if (!this.on() || !this.safe()) return false; if (!plain && !this.nb) this.perfect(); return true; },
+  evade(plain) { if (this.fin) return true; if (!this.on()) return false; if (!this.safe()) { this.ht = 0; if (this.rt < 1.1 && !plain && !this.nb && !G.boss.p2) this.say('조금 빨랐어요', .8); return false; } if (!plain && !this.nb) this.perfect(); return true; },
   perfect() {
     if (this.pf) return; this.pf = 1; this.cnt = 3; this.slow = Net.on ? 0 : .7; Boss.sag(G.boss, G.boss.max * .1); const y = P.pos.y + 1.2; FX.add('r', P.pos.x, y, P.pos.z, 0, 0, 0, 1.2, .45, '#ffe2a0', { grow: 2.6 }); FX.spark(_k0.set(P.pos.x, y, P.pos.z), 22, '#ffe2a0', 12);
     Snd.tone(1320, .5, 'triangle', .13, 0, 1.5, true); Snd.tone(660, .7, 'sine', .12, 0, .5, true); this.say('완벽한 회피! 지금 쏘세요', 1.6);
@@ -36,13 +39,27 @@ const Duel = {
   },
   // 칼을 치켜든 동안 상대를 따라 돈다. 마지막 순간에는 멈추므로, 일찍 걷기보다 번쩍일 때 피해야 한다
   track(e, dt) {
-    const a = e.act; if (!a || !a.m || a.n !== 'slam' && a.n !== 'flame') return; const L = Boss.mk.filter(q => q.k === 1 && q.fn && !q.fire), c = L[a.n === 'flame' ? 2 : 0]; if (!c || a.n === 'flame' && L.length < 5 || c.t > c.T - .6) return;
-    const d = clamp(angDiff(Math.atan2(BT.pos.x - c.x, BT.pos.z - c.z), c.yaw), -.95 * dt, .95 * dt), s = Math.sin(d), k = Math.cos(d); e.yaw += d; for (const q of L) { const x = q.x - e.pos.x, z = q.z - e.pos.z; q.x = e.pos.x + x * k + z * s; q.z = e.pos.z + z * k - x * s; q.yaw += d; q.m.position.x = q.x + Math.sin(q.yaw) * q.l / 2; q.m.position.z = q.z + Math.cos(q.yaw) * q.l / 2; q.m.rotation.y = q.yaw; }
+    const b = this.bp ||= new V3().copy(BT.pos), bv = this.bv ||= new V3(); if (dt > 0) { _k0.copy(BT.pos).sub(b).divideScalar(dt); if (_k0.lengthSq() < 6400) bv.lerp(_k0, Math.min(1, dt * 6)); else bv.set(0, 0, 0); b.copy(BT.pos); }
+    const a = e.act; if (!a || !a.m || a.n !== 'slam' && a.n !== 'flame') return; const L = Boss.mk.filter(q => q.k === 1 && q.fn && !q.fire), c = L[a.n === 'flame' ? 2 : 0]; if (!c || a.n === 'flame' && L.length < 5 || c.t > c.T - this.lv.stop) return;
+    const k_ = e.p2 ? (c.T - c.t) * .85 : 0, d = clamp(angDiff(Math.atan2(BT.pos.x + bv.x * k_ - c.x, BT.pos.z + bv.z * k_ - c.z), c.yaw), -this.lv.trk * dt, this.lv.trk * dt), s = Math.sin(d), k = Math.cos(d); e.yaw += d; for (const q of L) { const x = q.x - e.pos.x, z = q.z - e.pos.z; q.x = e.pos.x + x * k + z * s; q.z = e.pos.z + z * k - x * s; q.yaw += d; q.m.position.x = q.x + Math.sin(q.yaw) * q.l / 2; q.m.position.z = q.z + Math.cos(q.yaw) * q.l / 2; q.m.rotation.y = q.yaw; }
   },
   // 칼끝 자리 (모델 좌표)
   tip(e) { return e.tip ||= (() => { const g = e.g.p.weapon.geometry; g.computeBoundingBox(); const b = g.boundingBox, o = new V3(); for (const k of 'xyz') o[k] = (b.min[k] + b.max[k]) / 2; const k = ['x', 'y', 'z'].reduce((a, c) => b.max[c] - b.min[c] > b.max[a] - b.min[a] ? c : a); o[k] = Math.abs(b.max[k]) > Math.abs(b.min[k]) ? b.max[k] : b.min[k]; return o; })(); },
-  // 내려치기 직전에 칼끝이 번쩍인다: 이때 피하면 된다
-  glint(e) { for (const q of Boss.mk) if (q.fn && !q.gl && q.T > 1 && (q.k === 1 || q.k === 2 || q.r >= 14) && q.T - q.t < .42) { q.gl = 1; if (this.gt > 0) continue; this.gt = .35; const a = e.act && e.act.n, p = a === 'stomp' ? _k0.copy(e.hs[11].p) : e.g.p.weapon.localToWorld(_k0.copy(this.tip(e))), cp = R.cam.position; if (a !== 'stomp' && e.hs[8].p.distanceTo(cp) < p.distanceTo(cp)) p.copy(e.hs[8].p); p.lerp(cp, .12); const z = clamp(p.distanceTo(cp) / 5, 5, 16); FX.star(p, z, '#fff1c4'); FX.star(p, z * .55, '#ffb765'); Snd.tone(1760, .3, 'triangle', .12, 0, 1.35, true); Snd.tone(2640, .18, 'sine', .06); } },
+  // 가만히 있으면 몇 초 뒤에 맞는가 (안 맞으면 9). 휘두르기와 퍼지는 고리는 내 자리에 닿는 순간으로 잰다
+  soon(e) {
+    let m = 9; const a = e.act, arc = (q, left) => { const full = q.a > 3.1, an = angDiff(Math.atan2(P.pos.x - e.pos.x, P.pos.z - e.pos.z), q.yaw), u = full ? (((an + .75) % TAU + TAU) % TAU) / TAU : Math.max(0, an + .9) / 2.7, t = left + u * (full ? .85 : .45); if (t > -.02) m = Math.min(m, t); };
+    for (const q of Boss.mk) {
+      if (q.k === 3) { const v = q.r / q.T, d = Math.hypot(P.pos.x - q.x, P.pos.z - q.z) - 1.6 - (P.v ? P.v.d.r * .5 : 0), t = d / v - q.t; if (!q.h && d < q.r && t > -.02 && P.pos.y - q.y < 1.1) m = Math.min(m, t); continue; }
+      if (!q.fn || q.fire) continue; if (q.k === 2) { if (a) a.mq = q; if (Boss.hit0(q, 13)) arc(q, q.T - q.t); } else if (Boss.hit0(q, 26)) m = Math.min(m, q.T - q.t);
+    }
+    if (a && a.n === 'sweep' && a.go && !a.h && a.mq && Boss.hit0(a.mq, 13)) arc(a.mq, a.go - a.t); return m;
+  },
+  // 지금 피하라는 신호: 줄어드는 고리가 닫히는 순간 칼끝이 번쩍이고 소리가 난다
+  cue(e, dt) {
+    const L = this.lv, t = this.tth = this.fin || P.dead ? 9 : this.soon(e), el = $('dge'), show = t < L.cue + .75 && !(this.rt < L.iv); if (t > L.cue + .1) this.cu = 0;
+    if (t <= L.cue && !this.cu) { this.cu = 1; const a = e.act && e.act.n; if (!(this.gt > 0)) { this.gt = .3; if (a === 'slam' || a === 'sweep' || a === 'flame' || a === 'stomp') { const p = a === 'stomp' ? _k0.copy(e.hs[11].p) : e.g.p.weapon.localToWorld(_k0.copy(this.tip(e))), cp = R.cam.position; if (a !== 'stomp' && e.hs[8].p.distanceTo(cp) < p.distanceTo(cp)) p.copy(e.hs[8].p); p.lerp(cp, .12); const z = clamp(p.distanceTo(cp) / 5, 5, 16); FX.star(p, z, '#fff1c4'); FX.star(p, z * .55, '#ffb765'); } Snd.tone(1760, .3, 'triangle', .13, 0, 1.35, true); Snd.tone(2640, .18, 'sine', .07); } }
+    if (show) { const [x, y] = proj(_k0.set(P.pos.x, P.pos.y + (P.v ? .8 : 1), P.pos.z)), k = Math.max(0, (t - L.cue) / .75); el.style.transform = `translate(${x}px,${y}px)`; el.firstElementChild.style.transform = `scale(${1 + k * 1.5})`; el.classList.toggle('now', t <= L.cue); } el.classList.toggle('on', show); if (I.touch) $('bRoll').classList.toggle('now', show && t <= L.cue);
+  },
 
   // ══ 마무리 일격 ══
   cand() {
@@ -71,9 +88,9 @@ const Duel = {
 
   // ══ 매 장면 ══
   tick(dt) {
-    this.rt += dt; this.cd -= dt; this.gt = (this.gt || 0) - dt; if (this.cnt > 0) this.cnt -= dt; this.ct = (this.ct || 0) - dt; const on = this.on(), e = G.boss; if (on !== this.o_) { this.o_ = on; document.body.classList.toggle('duel', on); $('boss').classList.toggle('pos', on); if (!on) { this.cnt = this.slow = 0; } }
+    this.rt += dt; this.cd -= dt; this.ht = (this.ht ?? 9) + dt; if (this.buf > 0 && (this.buf -= dt, this.cd <= 0)) this.roll(); this.gt = (this.gt || 0) - dt; if (this.cnt > 0) this.cnt -= dt; this.ct = (this.ct || 0) - dt; const on = this.on(), e = G.boss; if (on !== this.o_) { this.o_ = on; document.body.classList.toggle('duel', on); $('boss').classList.toggle('pos', on); if (!on) { this.cnt = this.slow = 0; } }
     $('ctr').classList.toggle('on', this.ct > 0); $('ret').classList.toggle('ctr', this.cnt > 0);
-    if (on) { this.glint(e); const br = e.stg > 0 && e.act && e.act.n === 'stun'; $('bossP').style.transform = `scaleX(${br ? 1 : clamp(e.po || 0, 0, 1)})`; $('boss').classList.toggle('brk', !!br || e.po > .8); }
+    if (!on) $('dge').classList.remove('on'); if (on) { this.cue(e, dt); const br = e.stg > 0 && e.act && e.act.n === 'stun'; $('bossP').style.transform = `scaleX(${br ? 1 : clamp(e.po || 0, 0, 1)})`; $('boss').classList.toggle('brk', !!br || e.po > .8); }
     // 이긴 자리에 꽂힌 칼: 다시 싸울 수 있다
     const c = BARS.cret, D = Math.hypot(c.x - P.pos.x, c.z - P.pos.z), v = !Net.on && !IN && D < 600 && !Boss.on && this.re !== 'cret' && (G.bs || []).includes('cret'); if (this.re && (D > 900 || Net.on)) this.re = 0;
     if (v && !this.sw) { const s = this.sw = new THREE.Group(), m = mesh(GEO['cret.weapon'], MAT.std), t = this.tip({ g: { p: { weapon: m } } }), q = new THREE.Quaternion().setFromUnitVectors(t.clone().normalize(), new V3(.14, -.98, .1).normalize()); m.quaternion.copy(q); m.scale.setScalar(3.1); m.position.y = t.length() * 3.1 * .72; s.add(m); s.position.set(c.x, gY(c.x, c.z + 46), c.z + 46); G.scene.add(s); }
@@ -97,10 +114,11 @@ const Duel = {
   Boss.stagger = function (e) { o.stagger.call(this, e); if (!C(e)) return; e.po = 0; e.fin = 1; e.stg = 6.6; const a = e.act; a.cd = 1.3; a.f = (a, dt) => { e.jy = damp(e.jy || 0, 0, 9, dt); if (a.t < (a.end || 6.4)) return 0; e.fin = 0; e.stg = 0; e.jy = 0; return 1; }; toast(I.touch ? '자세가 무너졌습니다!' : '자세가 무너졌습니다! 가까이 가서 F', 3); Snd.tone(196, .9, 'triangle', .2, 0, .5, true); Snd.tone(1480, .6, 'triangle', .1, 0, .6, true); };
   Boss.tick = function (e, dt) { const r = o.tick.call(this, e, dt); if (C(e) && Boss.on && !e.die) Duel.boss(e, dt); return r; };
   Boss.go = function (e, L) { return o.go.call(this, e, C(e) && e.p2 ? [...L, 'flame', 'flame'] : L); };
-  Boss.hurt = function (e, d, ...a) { if (C(e) && !P.dead && Duel.evade()) return; return o.hurt.call(this, e, C(e) ? d * 1.25 : d, ...a); };
+  Boss.pace = e => C(e) ? Duel.lv.gap : 1;
+  Boss.hurt = function (e, d, ...a) { if (C(e) && !P.dead && Duel.evade()) return; return o.hurt.call(this, e, C(e) ? d * Duel.lv.hurt : d, ...a); };
   // 표시 안에서 굴러 나온 것도 완벽한 회피로 친다
   Boss.hit = function (q, h) { const r = o.hit.call(this, q, h); if (!r && q.k !== 2 && !q.fire && !P.dead && !Duel.pf && Duel.rt < .5 && Duel.on()) { _k1.copy(P.pos); P.pos.copy(Duel.p0); const w = o.hit.call(this, q, h); P.pos.copy(_k1); if (w) Duel.perfect(); } return r; };
-  Boss.begin = function (e, b, fol) { o.begin.call(this, e, b, fol); if (!C(e)) return; Duel.reset(); e.po = 0; Duel.warm(e); if (Snd.c) Snd.nt = Math.min(Snd.nt, Snd.c.currentTime + .3); G.say('RATTY-11', I.touch ? '칼끝이 번쩍이면 회피 버튼! 아슬아슬하게 피하면 반격이 훨씬 세져요.' : '칼끝이 번쩍이면 E로 피하세요! 아슬아슬하게 피하면 반격이 훨씬 세져요.', 5); };
+  Boss.begin = function (e, b, fol) { o.begin.call(this, e, b, fol); if (!C(e)) return; Duel.reset(); e.po = 0; Duel.warm(e); if (Snd.c) Snd.nt = Math.min(Snd.nt, Snd.c.currentTime + .3); G.say('RATTY-11', I.touch ? '고리가 닫히고 번쩍일 때 회피 버튼! 그다음 한 발이 훨씬 세져요.' : '고리가 닫히고 번쩍일 때 E로 피하세요! 그다음 한 발이 훨씬 세져요.', 5); };
   Boss.end = function () { Duel.reset(); return o.end.call(this); };
   Boss.won = function (e) { const again = C(e) && Duel.re; Duel.re = 0; o.won.call(this, e); if (again) { G.scrap = Math.max(0, (G.scrap || 0) - 60); banner('Cret-01 격파', '다시 이겼습니다 · 고철 20'); save(); } };
   Boss.push = function (e) { if (!Duel.fin) return o.push.call(this, e); };

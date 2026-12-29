@@ -190,7 +190,7 @@ const Boss = {
   tick(e, dt) {
     const s = e.s; e.dt = dt; e.t0 = (e.t0 || 0) + dt; const f = this[e.n + '_f'] || this[e.n]; if (e.wake > 0 && (e.wake -= dt) <= 0) e.shield = 0;
     if (e.die) { this.dying(e, dt); return true; }
-    if (e.act) { const a = e.act; a.t += dt; if (a.f(a, dt) === 1) { e.act = null; e.cdA = (a.cd ?? 1.4) * (e.hp < e.max * .5 ? .6 : 1); if (a.n !== 'stun') { e.last = a.n; e.cdA += .7; this.open(e, 4.2); } } } else if (e.on && !(e.wake > 0) && !BT.dead) e.cdA -= dt;
+    if (e.act) { const a = e.act; a.t += dt; if (a.f(a, dt) === 1) { e.act = null; e.cdA = (a.cd ?? 1.4) * (e.hp < e.max * .5 ? .6 : 1); if (a.n !== 'stun') { e.last = a.n; e.cdA = (e.cdA + .7) * this.pace(e); this.open(e, 4.2); } } } else if (e.on && !(e.wake > 0) && !BT.dead) e.cdA -= dt;
     if (e.n !== 'burst' && e.on) this.chase(e, dt); this[e.n](e, dt, !!e.on); if (HS[e.n]) this.hs(e); if (e.hs.length) { if (!e.car && dt > 0) { _b0.copy(e.hs[0].p).sub(e.c).divideScalar(dt); if (_b0.lengthSq() < 1e4) e.vel.lerp(_b0, Math.min(1, dt * 8)); } e.c.copy(e.hs[0].p); this.push(e); } if (e.on && !e.car || e.n === 'burst') { e.weak = 1; this.coreT(e, dt); } return true;
   },
   // 공격 고르기: 같은 것을 두 번 잇지 않는다

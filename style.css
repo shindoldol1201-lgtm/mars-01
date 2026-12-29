@@ -135,3 +135,5 @@ body:has(#ring.on) #banner{top:max(19%,118px)}
 #ctr{left:50%;top:57%;transform:translateX(-50%);font-family:var(--f);font-size:26px;color:#ffdf9f;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;opacity:0;transition:opacity .15s;white-space:nowrap}#ctr.on{opacity:1}#ret.ctr svg{filter:drop-shadow(0 0 5px #ffd98a) drop-shadow(0 0 2px #ffd98a)}
 #pad #bRoll{display:none;right:196px;bottom:34px;width:70px;height:70px}.duel #pad #bRoll{display:block}.duel #pad #bRoll:not(#bFire){background:rgba(143,207,189,.9)}.duel.robo #pad #bRoll{right:258px;bottom:92px}
 @media(prefers-reduced-motion:reduce){#boss.pos.brk .po i{animation:none}}
+/* 피할 순간: 큰 고리가 작은 고리까지 줄어들면 지금 */
+#dge{left:0;top:0;opacity:0;transition:opacity .08s}#dge.on{opacity:1}#dge i,#dge b{position:absolute;left:-42px;top:-42px;width:84px;height:84px;box-sizing:border-box;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 2px var(--ink),inset 0 0 0 2px var(--ink)}#dge b{opacity:.45;border-width:3px}#dge.now i,#dge.now b{border-color:#ffc04d;opacity:1}#dge.now b{background:rgba(255,192,77,.28)}.duel #pad #bRoll.now:not(#bFire){background:#ffc04d}

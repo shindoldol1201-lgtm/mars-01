@@ -124,3 +124,9 @@ body:not(.robo) #fgt{opacity:0!important}
 body:has(#ring.on) #banner{top:max(19%,118px)}
 
 #ret .q{fill:none;stroke:#f1d39a;stroke-width:3;stroke-dasharray:var(--q,0) 1;opacity:0;transition:opacity .2s;transform:rotate(-90deg);transform-origin:center}#ret.warm .q{opacity:.9}#ret.ovh .q{stroke:#d9553f;opacity:1}
+/* 목표: 왼쪽 위에 늘 보인다. 바뀌면 잠깐 밝아진다 */
+#obj{left:max(24px,env(safe-area-inset-left));transform:none;max-width:min(360px,36vw);white-space:normal;word-break:keep-all;overflow:visible;font-family:var(--f);font-weight:400;font-size:20px;line-height:1.3;color:#fff;text-shadow:none;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}#obj::before{content:"목표";display:block;font-size:15px;color:#f4c777}#obj.on{opacity:1}#obj.on.new{animation:nw2 3s}@keyframes nw2{0%{opacity:0;transform:translateX(-14px)}12%{opacity:1;transform:none;color:#ffdf9f}70%{color:#ffdf9f}100%{opacity:1}}
+.touch #obj{top:max(10px,env(safe-area-inset-top));font-size:15px;line-height:1.25;-webkit-text-stroke-width:4px;max-width:min(280px,calc(100vw - 330px))}.touch #obj::before{font-size:12px}
+@media(max-aspect-ratio:1/1){.touch #obj{top:max(10px,env(safe-area-inset-top));max-width:calc(100vw - 212px)}.touch #boss{left:132px;right:16px;width:auto;transform:none;top:calc(84px + env(safe-area-inset-top))}.touch:has(#boss.on) #sub{top:calc(156px + env(safe-area-inset-top))}.touch #banner.ar{top:max(17%,140px)}}
+@media(prefers-reduced-motion:reduce){#obj.on.new{animation:none}}
+@media(max-height:480px){.touch #hud:has(#boss.on) #banner{top:38%}}

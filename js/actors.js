@@ -182,7 +182,7 @@ const rigV = (k, g) => { if (k === 'tank') reparent(g, 'barrel', 'turret'); if (
 function makeVehicles(sc) {
   for (const k of VK) {
     const d = VDEF[k], g = M(k), rp = d.dx ? nearRoad(...d.at) : null, x = rp ? rp.x + Math.cos(rp.ry) * d.dx : d.at[0], z = rp ? rp.z - Math.sin(rp.ry) * d.dx : d.at[1]; rigV(k, g);
-    Vs[k] = { k, d, g, pos: new V3(x, gY(x, z) + d.hover * .3, z), vel: new V3(), yaw: rp ? rp.ry + (d.dx > 0 ? .5 : -.5) : Math.PI + .5, sp: 0, bank: 0, pitch: 0, ph: 0, own: false, cd: 0, n: new V3(0, 1, 0), on: false, tyaw: 0 }; sc.add(g);
+    Vs[k] = { k, d, g, pos: new V3(x, gY(x, z) + d.hover * .3, z), vel: new V3(), yaw: rp ? rp.ry + (d.dx > 0 ? .5 : -.5) : Math.PI + .5, sp: 0, bank: 0, pitch: 0, ph: 0, own: false, cd: 0, n: new V3(0, 1, 0), on: false, tyaw: 0 }; Vs[k].home = { p: Vs[k].pos.clone(), y: Vs[k].yaw }; sc.add(g);
   }
 }
 const _f = new V3(), _r2 = new V3(), _u = new V3(), _mt = new THREE.Matrix4(), _q3 = new THREE.Quaternion();

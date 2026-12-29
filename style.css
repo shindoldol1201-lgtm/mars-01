@@ -130,3 +130,8 @@ body:has(#ring.on) #banner{top:max(19%,118px)}
 @media(max-aspect-ratio:1/1){.touch #obj{top:max(10px,env(safe-area-inset-top));max-width:calc(100vw - 212px)}.touch #boss{left:132px;right:16px;width:auto;transform:none;top:calc(84px + env(safe-area-inset-top))}.touch:has(#boss.on) #sub{top:calc(156px + env(safe-area-inset-top))}.touch #banner.ar{top:max(17%,140px)}}
 @media(prefers-reduced-motion:reduce){#obj.on.new{animation:none}}
 @media(max-height:480px){.touch #hud:has(#boss.on) #banner{top:38%}}
+/* Cret-01 결투: 자세 막대, 반격 글씨, 회피 단추 */
+#boss.pos .po{display:block;height:10px;width:74%}#boss.pos.brk .po{border-color:#ffe2a0}#boss.pos.brk .po i{background:#ffd98a;animation:pb .4s infinite alternate}@keyframes pb{to{background:#fff6dc}}
+#ctr{left:50%;top:57%;transform:translateX(-50%);font-family:var(--f);font-size:26px;color:#ffdf9f;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;opacity:0;transition:opacity .15s;white-space:nowrap}#ctr.on{opacity:1}#ret.ctr svg{filter:drop-shadow(0 0 5px #ffd98a) drop-shadow(0 0 2px #ffd98a)}
+#pad #bRoll{display:none;right:196px;bottom:34px;width:70px;height:70px}.duel #pad #bRoll{display:block}.duel #pad #bRoll:not(#bFire){background:rgba(143,207,189,.9)}.duel.robo #pad #bRoll{right:258px;bottom:92px}
+@media(prefers-reduced-motion:reduce){#boss.pos.brk .po i{animation:none}}

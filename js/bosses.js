@@ -12,7 +12,7 @@ const GB = [
   { n: 'manta', no: 'Ray-07', kr: '거울 날개', b: 5, line: '물 위로 그림자가 지나가요. 날개 끝을 조심해요!' },
 ];
 const GANG = { buggy: 1, muscle: 1, biker: 1 };
-{ const D = (k, hp, sc, r) => EDEF[k] = { name: (GB.find(b => b.n === k) || {}).no || '폭주족', base: 'giant', hp, r, h: 0, sp: 9, dmg: 20, sc: [sc, sc] }; D('cret', 4200, 3.1, 3); D('skole', 2600, 4.2, 2); D('memo', 2800, 2.5, 3); D('drag', 2900, 4.4, 2); D('tex', 3800, 4, 4); D('burst', 2900, 2.3, 4); D('snoex', 3800, 3.2, 3); D('manta', 2700, 4.3, 3); D('buggy', 230, 1.7, 2); D('muscle', 280, 1.7, 2); D('biker', 170, 1.9, 1.6); }
+{ const D = (k, hp, sc, r) => EDEF[k] = { name: (GB.find(b => b.n === k) || {}).no || '폭주족', base: 'giant', hp, r, h: 0, sp: 9, dmg: 20, sc: [sc, sc] }; D('cret', 4200, 3.1, 3); D('skole', 2350, 4.2, 2); D('memo', 2800, 2.5, 3); D('drag', 2350, 4.4, 2); D('tex', 3800, 4, 4); D('burst', 3900, 2.3, 4); D('snoex', 3800, 3.2, 3); D('manta', 2350, 4.3, 3); D('buggy', 230, 1.7, 2); D('muscle', 280, 1.7, 2); D('biker', 170, 1.9, 1.6); }
 // 맞는 자리: [부위, x, y, z, 반지름] (모델 좌표)
 const HS = {
   cret: [['body', 0, 10.4, 0, 2.7], ['body', 0, 7.8, 0, 1.9], ['head', 0, 13.6, .4, 1.25], ['armL', 3.2, 11.3, 0, 1.4], ['armL', 3.4, 9.6, 0, 1], ['foreL', 3.7, 6.6, .1, 1.2], ['armR', -3.2, 11.3, 0, 1.4], ['armR', -3.4, 9.6, 0, 1], ['foreR', -3.7, 6.6, .1, 1.2], ['thighL', 1.5, 5.4, 0, 1.15], ['shinL', 1.7, 2.4, .1, 1.15], ['shinL', 1.75, .7, .4, 1.3], ['thighR', -1.5, 5.4, 0, 1.15], ['shinR', -1.7, 2.4, .1, 1.15], ['shinR', -1.75, .7, .4, 1.3]],
@@ -443,7 +443,7 @@ const BNet = {
   },
   aim(M) { const C = [...(P.dead ? [] : [[null, Boss.inn ? 2 : 1]]), ...M.filter(r => r.b.al && r.seen).map(r => [r, r.b.al])], hi = Math.max(0, ...C.map(c => c[1])), U = C.filter(c => c[1] === hi); this.tr = U.length ? pick(U)[0] : null; },
   follow(e, l, dt) {
-    const b = l.b; e.max = b.max; e.hp = Math.max(1, b.hp); if (e.n === 'cret') e.po = b.po; this.tr = b.tg === Net.o ? null : Net.by(b.tg); if (this.tr && !this.tr.seen) this.tr = null; BT = this.tr ? this.tr.P : P; if (b.ph === 2) return Boss.fall(e); if (b.ph === 1 && e.wake > .3) e.wake = .3;
+    const b = l.b; e.max = b.max; e.hp = Math.max(1, b.hp); if (duelK(e)) e.po = b.po; this.tr = b.tg === Net.o ? null : Net.by(b.tg); if (this.tr && !this.tr.seen) this.tr = null; BT = this.tr ? this.tr.P : P; if (b.ph === 2) return Boss.fall(e); if (b.ph === 1 && e.wake > .3) e.wake = .3;
     const c = Boss.on.n === 'burst', memo = Boss.on.n === 'memo', dx = b.x - e.pos.x, dz = b.z - e.pos.z, d = Math.hypot(dx, dz), first = e.sq === undefined; if (first || d > 75 || memo && d > 12) { if (memo && !first) Boss.hop(e, [b.x, b.z]); else { e.pos.set(b.x, b.y, b.z); e.yaw = b.yaw; if (e.tr) e.tr.length = 0; if (e.dir) e.dir.set(Math.sin(b.yaw), 0, Math.cos(b.yaw)); } }
     else if (!e.act || c) { const k = 1 - Math.exp(-(c ? 1.6 : 2.2) * dt); e.pos.x += (dx + (c ? e.vel.x * .2 : 0)) * k; e.pos.z += (dz + (c ? e.vel.z * .2 : 0)) * k; if (e.dir) e.pos.y += (b.y - e.pos.y) * k; if (!c) e.yaw += angDiff(b.yaw, e.yaw) * k; }
     if (first) { e.sq = b.sq; return; } if (b.sq === e.sq) return; e.sq = b.sq; e.wake = Math.min(e.wake || 0, 0); if (!e.calm) e.shield = 0; e.jy = 0; e.look = null; e.jw = undefined; if (e.hand) e.hand.L = e.hand.R = null; if (b.a === 'stun') return Boss.stagger(e); if (!Boss['a_' + b.a]) return; if (e.act && !e.core) Boss.open(e, 4); e.stg = 0; e.act = { n: b.a, t: 0, k: 0, ...Boss['a_' + b.a](e) };

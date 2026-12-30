@@ -55,6 +55,11 @@ const Solid = {
   inside(p) { if (IN) return false; let h = false; this.each(p.x, p.z, 0, c => { if (!h && p.y < c.y && this.dist(c, p.x, p.y, p.z) < 0) h = true; }); return h; },
   // a 에서 b 로 가다 막히는 비율 (카메라)
   L: [], ray(a, b, r) { const L = this.L; L.length = 0; const D = a.distanceTo(b); if (IN || D < .01) return 1; this.each((a.x + b.x) / 2, (a.z + b.z) / 2, D / 2 + r, c => { if (c.r > 1.5) L.push(c); }); if (!L.length) return 1; let t = 0; for (let k = 0; k < 48; k++) { const q = t / D, x = lerp(a.x, b.x, q), y = lerp(a.y, b.y, q), z = lerp(a.z, b.z, q); let d = 1e9; for (const c of L) if (y < c.y) d = Math.min(d, this.dist(c, x, y, z)); if (d < r) return k ? q : 1; t += clamp(d - r, .12, .6); if (t >= D) return 1; } return 1; },
+  // o 에서 d 쪽으로 나아가다 처음 닿는 겉면까지의 거리 (조준)
+  hit(o, d, t0, t1) {
+    if (IN) return t1; const L = this.L, n = (t0 + t1) / 2, h = d.x * d.x + d.z * d.z; L.length = 0; this.each(o.x + d.x * n, o.z + d.z * n, (t1 - t0) / 2 * Math.sqrt(h) + 1, c => { const t = h > 1e-6 ? clamp(((c.x - o.x) * d.x + (c.z - o.z) * d.z) / h, t0, t1) : t0; if (Math.hypot(o.x + d.x * t - c.x, o.z + d.z * t - c.z) < c.r) L.push(c); });
+    let b = t1; for (const c of L) { const m = h > 1e-6 ? ((c.x - o.x) * d.x + (c.z - o.z) * d.z) / h : t0, w = h > 1e-6 ? c.r / Math.sqrt(h) : t1; let t = Math.max(t0, m - w); const e = Math.min(b, m + w); for (let k = 0; k < 90 && t < e; k++) { const y = o.y + d.y * t, q = y < c.y ? this.dist(c, o.x + d.x * t, y, o.z + d.z * t) : 1; if (q < .03) { b = t; break; } t += clamp(q, .12, 1.2); } } return b;
+  },
   // 자주 만나는 모양은 여유 있을 때 한 겹씩 미리 만들어 둔다
   warm() { for (let n = 0; n < 40 && this.q.length; n++) { const [s, i] = this.q.shift(); if (s.sl[i] || i >= s.nl) continue; this.slice(s, i); return; } },
   prep(k, n = 3, o) { if (this.S[k]) return this.S[k]; const s = this.shape(k, [[GEO[k + '.body'], null]], o); for (let i = 0; i < n; i++) this.q.push([s, i]); return s; }

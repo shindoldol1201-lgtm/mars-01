@@ -167,7 +167,7 @@ const Duel = {
 };
 // ── 보스 쪽에 끼워 넣기 ──
 {
-  const o = { mod: Boss.mod, sag: Boss.sag, stagger: Boss.stagger, tick: Boss.tick, go: Boss.go, hurt: Boss.hurt, hit: Boss.hit, begin: Boss.begin, end: Boss.end, won: Boss.won, push: Boss.push, has: Boss.has, terr: Boss.terr, shot: Boss.shot, form2: Boss.form2 }, C = e => duelK(e); Boss.hit0 = o.hit;
+  const o = { mod: Boss.mod, sag: Boss.sag, stagger: Boss.stagger, tick: Boss.tick, go: Boss.go, hurt: Boss.hurt, hit: Boss.hit, begin: Boss.begin, end: Boss.end, won: Boss.won, push: Boss.push, has: Boss.has, terr: Boss.terr, shot: Boss.shot, form2: Boss.form2 }, C = e => duelK(e), W = e => { const c = C(e) || e.lead && C(e.lead); return !c ? 1 : Duel.lv.hurt * (c === 'burst' ? (e.lead || e).p2 ? .8 : .6 : 1); }; Boss.hit0 = o.hit;
   Boss.mod = function (e, at, dmg) { if (!C(e) || !Duel.on() || e !== G.boss) return o.mod.call(this, e, at, dmg); Duel.mute = 1; Duel.ch = 0; const m = o.mod.call(this, e, at, dmg); Duel.mute = 0; return Duel.struck(e, at, dmg, m, Duel.ch); };
   Boss.sag = function (e, v) { if (!C(e) || !Duel.on()) return o.sag.call(this, e, v); if (Duel.mute) return void (Duel.ch = 1); if (BNet.fol()) return void (BNet.sg += v); if (e.stg > 0 || e.shield || e.die) return; e.po = (e.po || 0) + v / e.max; e.pot = 0; if (e.po >= 1) this.stagger(e); };
   Boss.stagger = function (e) { o.stagger.call(this, e); if (!C(e)) return; e.po = 0; e.fin = 1; e.stg = 6.6; const a = e.act; a.cd = 1.3; const f0 = a.f; const far = Math.hypot(BT.pos.x - e.pos.x, BT.pos.z - e.pos.z); if (e.n === 'memo' && far > 30 && !BNet.fol()) { const w = Math.atan2(e.pos.x - BT.pos.x, e.pos.z - BT.pos.z), A = this.A; let x = BT.pos.x + Math.sin(w) * 20, z = BT.pos.z + Math.cos(w) * 20; const d = Math.hypot(x - A.x, z - A.z); if (d > 95) { x = A.x + (x - A.x) / d * 95; z = A.z + (z - A.z) / d * 95; } this.hop(e, [x, z]); }
@@ -176,10 +176,10 @@ const Duel = {
   Boss.go = function (e, L) { return o.go.call(this, e, C(e) && e.p2 ? [...L, DUELS[C(e)].mv, DUELS[C(e)].mv] : L); };
   Boss.terr = function (e, ...a) { const w = e.act, r = o.terr.call(this, e, ...a); if (w && !e.act) e.cdA *= this.pace(e); if (r && G.boss === e && Duel.on()) Duel.boss(e, a[0]); return r; };
   // 큰 탄에는 피하라는 신호가 붙는다
-  Boss.shot = function (e, f, t, sp, dmg, ...a) { const c = C(e), s = o.shot.call(this, e, f, t, sp, c ? dmg * Duel.lv.hurt : dmg, ...a); if (c && dmg >= 9) s.big = 1; return s; };
+  Boss.shot = function (e, f, t, sp, dmg, ...a) { const c = C(e), s = o.shot.call(this, e, f, t, sp, dmg * W(e), ...a); if (c && dmg >= 9) s.big = 1; return s; };
   Boss.form2 = function (e, q) { const n = !e.f2; o.form2.call(this, e, q); if (n) { e.po = 0; Duel.warm(e); if (!q) Duel.hint(); } };
   Boss.pace = e => C(e) ? Duel.lv.gap : 1;
-  Boss.hurt = function (e, d, ...a) { if (C(e) && !P.dead && Duel.evade()) { if (e.bt > 0) e.bt = 2.2; return; } return o.hurt.call(this, e, C(e) ? d * Duel.lv.hurt : d, ...a); };
+  Boss.hurt = function (e, d, ...a) { if (C(e) && !P.dead && Duel.evade()) { if (e.bt > 0) e.bt = 2.2; return; } return o.hurt.call(this, e, d * W(e), ...a); };
   // 표시 안에서 굴러 나온 것도 완벽한 회피로 친다
   Boss.hit = function (q, h) { const r = o.hit.call(this, q, h); if (!r && q.k !== 2 && !q.fire && !P.dead && !Duel.pf && Duel.rt < .5 && Duel.on()) { _k1.copy(P.pos); P.pos.copy(Duel.p0); const w = o.hit.call(this, q, h); P.pos.copy(_k1); if (w) Duel.perfect(); } return r; };
   Boss.begin = function (e, b, fol) { o.begin.call(this, e, b, fol); if (!C(e)) return; Duel.reset(); e.po = 0; Duel.warm(e); if (Snd.c) Snd.nt = Math.min(Snd.nt, Snd.c.currentTime + .3); if (b.n !== 'terr') Duel.hint(); };
